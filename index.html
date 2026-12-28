@@ -1,1 +1,190 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OH SNAP! Virtual Photobox</title><style>*{box-sizing:border-box}body{margin:0;background:#fff0f7;color:#19449a;font:16px/1.5 system-ui}header,main,footer{max-width:1100px;margin:auto;padding:24px}header,nav,.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}header{justify-content:space-between}a{color:inherit}section{background:white;border:2px solid #19449a;border-radius:28px;padding:clamp(16px,4vw,40px);margin:24px 0;box-shadow:6px 6px #19449a}.hero{background:#ffc3e3}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:24px;align-items:start}h1{font-size:clamp(48px,8vw,90px);line-height:1;letter-spacing:-.06em;margin:16px 0}h2{font-size:32px}b{color:#a71965}button,.btn{display:inline-block;background:#19449a;color:white;border:0;border-radius:999px;padding:13px 20px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;min-height:44px}button:disabled{opacity:.5}label{display:block;margin:12px 0;font-weight:700}input,select{display:block;width:100%;padding:12px;border:1px solid #19449a;border-radius:12px;font:inherit}video,canvas,img{max-width:100%;border-radius:12px}video{width:100%;aspect-ratio:4/3;object-fit:cover;background:#18234b;transform:scaleX(-1)}.camera{background:#19449a;color:white;border-radius:32px;text-align:center;padding:30px;box-shadow:8px 8px #da2b8a}.lens{width:160px;height:160px;border:16px solid #ffc3e3;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9ed8ff,#17234c 40%,#080e23 70%);margin:24px auto}#gallery img{width:150px}:focus-visible{outline:3px solid #da2b8a;outline-offset:3px}</style><header><strong style="font-size:30px"><b>OH</b> SNAP!</strong><nav><a href="#booth">Photobox</a><a href="#memory">Galeri</a><a href="#booking">Booking</a></nav></header><main><section class="hero grid"><div><b>VIRTUAL PHOTOBOX / 01</b><h1>Good times.<br>Great snaps!</h1><p>Abadikan momen bareng orang favoritmu.</p><a class="btn" href="#booth">Mulai foto</a></div><div class="camera">OH SNAP! CAMERA<div class="lens"></div>SMILE, YOU LOOK GOOD!</div></section><section id="booth"><b>01 / SNAP STUDIO</b><h2>Ready, set, snap!</h2><div class="grid"><div><video id="video" autoplay muted playsinline></video><div class="actions"><button id="start">Aktifkan kamera</button><button id="stop">Matikan kamera</button><button id="shoot">Ambil foto</button><button id="reset">Retake</button></div><p id="status" role="status">Aktifkan kamera atau unggah foto.</p><label>Unggah foto<input id="upload" type="file" accept="image/*" multiple></label></div><div><label>Jumlah foto<select id="count"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label><label>Filter<select id="filter"><option value="none">Original</option><option value="grayscale(1)">Black & White</option><option value="sepia(.8)">Vintage</option><option value="saturate(1.5)">Pop</option></select></label><label>Frame<select id="frame"><option value="#ffc3e3">Bubblegum</option><option value="#19449a">Blue crush</option><option value="#ffffff">Classic white</option></select></label><label>Pesan kenangan<input id="note" maxlength="50"></label><canvas id="strip" width="600" height="400" aria-label="Preview photo strip"></canvas><div class="actions"><button id="download">Unduh foto</button><button id="save">Simpan ke galeri</button></div></div></div></section><section id="memory"><b>02 / MEMORY BOOK</b><h2>Little moments, big memories.</h2><p>Galeri tersimpan di browser ini.</p><div id="gallery" class="actions"></div><button id="clear">Hapus galeri lokal</button></section><section id="booking"><b>03 / BOOK YOUR DAY</b><h2>Make it an OH SNAP! day.</h2><form id="form"><div class="grid"><label>Nama<input required name="nama"></label><label>Tanggal acara<input required type="date" name="tanggal"></label><label>Paket<select name="paket"><option>Virtual Party</option><option>Wedding</option><option>Custom Event</option></select></label><label>Tema acara<input name="tema"></label></div><button>Unduh permintaan booking</button><p role="status">Demo: belum terhubung ke admin atau pembayaran nyata.</p></form></section></main><footer>OH SNAP! — Made for your memories.</footer><script>const $=id=>document.getElementById(id),v=$('video'),c=$('strip'),ctx=c.getContext('2d');let stream,photos=[],busy=false;function render(){let n=+$('count').value;c.height=100+n*350;ctx.fillStyle=$('frame').value;ctx.fillRect(0,0,600,c.height);for(let i=0;i<n;i++){let y=20+i*350;ctx.fillStyle='#fff';ctx.fillRect(20,y,560,330);let p=photos[i];if(p){let s=Math.min(p.width/560,p.height/330);ctx.save();ctx.beginPath();ctx.rect(20,y,560,330);ctx.clip();ctx.filter=$('filter').value;ctx.drawImage(p,20+(560-p.width/s)/2,y+(330-p.height/s)/2,p.width/s,p.height/s);ctx.restore()}else{ctx.fillStyle='#19449a';ctx.font='24px system-ui';ctx.textAlign='center';ctx.fillText('SNAP '+(i+1),300,y+175)}}ctx.fillStyle=$('frame').value==='#19449a'?'white':'#19449a';ctx.textAlign='center';ctx.font='bold 30px system-ui';ctx.fillText('OH SNAP!',300,c.height-48);ctx.font='18px system-ui';ctx.fillText($('note').value,300,c.height-20,560);v.style.filter=$('filter').value}for(const id of ['count','filter','frame','note'])$(id).oninput=render;$('start').onclick=async()=>{try{stream?.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});v.srcObject=stream;$('status').textContent='Kamera siap.'}catch{$('status').textContent='Kamera tidak tersedia. Coba HTTPS atau unggah foto.'}};$('stop').onclick=()=>{stream?.getTracks().forEach(t=>t.stop());v.srcObject=null;stream=null;$('status').textContent='Kamera mati.'};$('shoot').onclick=async()=>{if(busy||!v.videoWidth||!stream)return;if(photos.length>=+$('count').value){$('status').textContent='Strip penuh. Pilih Retake.';return}busy=true;$('shoot').disabled=true;for(let i=3;i>0;i--){$('status').textContent='Siap dalam '+i;await new Promise(r=>setTimeout(r,1000))}if(stream&&v.videoWidth){let p=document.createElement('canvas');p.width=v.videoWidth;p.height=v.videoHeight;let x=p.getContext('2d');x.translate(p.width,0);x.scale(-1,1);x.drawImage(v,0,0);photos.push(p);render()}$('status').textContent=photos.length+' foto diambil.';busy=false;$('shoot').disabled=false};$('reset').onclick=()=>{if(!busy){photos=[];render()}};$('upload').onchange=async e=>{for(let f of e.target.files){if(photos.length>=+$('count').value)break;try{photos.push(await createImageBitmap(f))}catch{}}render()};function dl(url,name){let a=document.createElement('a');a.href=url;a.download=name;a.click()}$('download').onclick=()=>{if(photos.length)dl(c.toDataURL('image/png'),'ohsnap.png')};function items(){try{return JSON.parse(localStorage.getItem('ohsnap-gallery')||'[]')}catch{return []}}function gallery(){$('gallery').replaceChildren();for(let src of items()){let img=new Image();img.src=src;img.alt='Foto kenangan OH SNAP';$('gallery').append(img)}}$('save').onclick=()=>{if(!photos.length)return;try{localStorage.setItem('ohsnap-gallery',JSON.stringify([c.toDataURL('image/jpeg',.7),...items()].slice(0,8)));gallery()}catch{$('status').textContent='Penyimpanan penuh.'}};$('clear').onclick=()=>{if(confirm('Hapus semua foto lokal?')){localStorage.removeItem('ohsnap-gallery');gallery()}};$('form').onsubmit=e=>{e.preventDefault();let url=URL.createObjectURL(new Blob([JSON.stringify(Object.fromEntries(new FormData(e.target)),null,2)],{type:'application/json'}));dl(url,'ohsnap-booking.json');setTimeout(()=>URL.revokeObjectURL(url),1000)};render();gallery();</script></html>
+<!doctype html>
+<html lang="id">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Virtual Photobooth by Ohsnap</title>
+  <link rel="icon" href="public/kitty.webp" />
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="app.js"></script>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="cam" viewBox="0 0 24 24">
+        <path d="M3 6h4l2-3h6l2 3h4q2 0 2 2v11q0 2-2 2H3q-2 0-2-2V8q0-2 2-2Z" />
+        <circle cx="12" cy="13" r="4" />
+      </symbol>
+      <symbol id="star" viewBox="0 0 60 70">
+        <path d="M28 3Q26 30 4 35Q28 36 30 67Q33 38 56 34Q34 31 28 3Z" />
+      </symbol>
+      <symbol id="love" viewBox="0 0 80 75">
+        <path d="M38 67C26 58 -8 28 9 13Q23 1 38 28C58 -17 104 13 38 67Z" />
+      </symbol>
+    </svg>
+    <header>
+      <a class="logo" href="#home"><span>OH</span> SNAP!</a>
+      <nav>
+        <a href="#home">Beranda</a><a href="#booth">Booth</a
+        ><a href="#memory">Galeri</a><a href="#booking">Booking</a>
+      </nav>
+      <button
+        class="help secondary"
+        onclick="document.querySelector('dialog').showModal()"
+      >
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.1" /></svg
+        >Cara Pakai
+      </button>
+    </header>
+    <main>
+      <section id="home">
+        <div class="stage">
+          <div class="paper left" aria-hidden="true">
+            <i></i><i></i><i></i><span>besties forever ♡</span>
+          </div>
+          <div class="paper right" aria-hidden="true">
+            <i></i><i></i><i></i><span>you & me ♡</span>
+          </div>
+          <svg class="spark one"><use href="#star" /></svg>
+          <svg class="spark two"><use href="#star" /></svg>
+          <svg class="spark three"><use href="#star" /></svg>
+          <svg class="spark four"><use href="#star" /></svg>
+          <svg class="heart"><use href="#love" /></svg>
+          <svg class="rays" viewBox="0 0 60 65">
+            <path d="M4 29 12 5M21 37 44 16M30 52 56 48" />
+          </svg>
+          <div class="intro">
+            <img src="public/kitty.webp" width="100" alt="" />
+            <h1>Virtual<br />Photobooth</h1>
+            <div class="signature">
+              by Ohsnap<svg viewBox="0 0 185 14">
+                <path d="M3 11Q86 -2 181 8" />
+              </svg>
+            </div>
+            <p>Abadikan momen seru bareng orang tersayang.</p>
+            <div class="go">
+              <a class="btn" href="#booth"
+                ><svg><use href="#cam" /></svg>Mulai Foto</a
+              >
+              <svg class="arrow" viewBox="0 0 94 62">
+                <path
+                  d="M90 5C83 53 21 40 47 18C68 1 75 56 6 49M17 36 4 49 21 59"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section hidden id="booth">
+        <h2>Siap berpose?</h2>
+        <div class="studio">
+          <div>
+            <div class="screen">
+              <svg><use href="#cam" /></svg
+              ><video id="video" autoplay muted playsinline></video
+              ><strong id="timer"></strong>
+            </div>
+            <p id="status" role="status">Aktifkan kamera atau unggah foto.</p>
+            <div class="actions">
+              <button id="start">Aktifkan kamera</button
+              ><button id="stop" hidden>Matikan kamera</button
+              ><button id="shoot" hidden>Ambil foto</button
+              ><button class="secondary" id="pick">Unggah foto</button
+              ><input
+                hidden
+                id="upload"
+                type="file"
+                accept="image/*"
+                multiple
+              /><button class="secondary" id="reset">Foto ulang</button>
+            </div>
+          </div>
+          <div>
+            <label
+              >Jumlah foto<select id="count">
+                <option>1</option>
+                <option>2</option>
+                <option>3</option>
+                <option selected>4</option>
+              </select></label
+            >
+            <label
+              >Filter<select id="filter">
+                <option value="none">Original</option>
+                <option value="grayscale(1)">Black & White</option>
+                <option value="sepia(.8)">Vintage</option>
+                <option value="saturate(1.5)">Pop</option>
+              </select></label
+            >
+            <label
+              >Frame<select id="frame">
+                <option value="#ffc3e3">Bubblegum</option>
+                <option value="#19449a">Blue crush</option>
+                <option value="#ffffff">Classic white</option>
+              </select></label
+            >
+            <label
+              >Pesan kenangan<input
+                id="note"
+                maxlength="50"
+                placeholder="Tulis sesuatu…"
+            /></label>
+          </div>
+          <div>
+            <canvas
+              id="strip"
+              width="600"
+              aria-label="Pratinjau strip foto"
+            ></canvas>
+            <div class="actions">
+              <button id="download">Unduh foto</button
+              ><button class="secondary" id="save">Simpan ke galeri</button>
+            </div>
+            <p id="saved" role="status"></p>
+          </div>
+        </div>
+      </section>
+      <section hidden id="memory">
+        <h2>Galeri kenangan</h2>
+        <p>Maksimal 8 strip terbaru tersimpan di browser ini.</p>
+        <div id="gallery" class="actions"></div>
+        <button class="secondary" id="clear">Hapus galeri lokal</button>
+      </section>
+      <section hidden id="booking">
+        <h2>Booking acara</h2>
+        <form id="form">
+          <label>Nama<input required name="nama" autocomplete="name" /></label
+          ><label
+            >Tanggal acara<input required type="date" name="tanggal" /></label
+          ><label
+            >Paket<select name="paket">
+              <option>Virtual Party</option>
+              <option>Wedding</option>
+              <option>Custom Event</option>
+            </select></label
+          ><label>Tema acara<input name="tema" /></label>
+          <button>Unduh permintaan booking</button>
+          <p>
+            Formulir ini hanya menghasilkan file JSON. Permintaan belum terkirim
+            ke admin dan belum ada pembayaran.
+          </p>
+        </form>
+      </section>
+    </main>
+    <footer>
+      Made with <svg><use href="#love" /></svg> by Ohsnap
+    </footer>
+    <dialog>
+      <h2>Cara pakai</h2>
+      <ol>
+        <li>Buka Booth dan pilih jumlah foto.</li>
+        <li>
+          Unggah foto atau aktifkan kamera. Tekan Ambil foto untuk setiap pose
+          setelah hitung mundur 3 detik.
+        </li>
+        <li>Pilih filter, warna frame, dan tulis pesanmu.</li>
+        <li>Unduh hasilnya atau simpan di galeri browser ini.</li>
+      </ol>
+      <form method="dialog"><button>Mengerti</button></form>
+    </dialog>
+  </body>
+</html>
