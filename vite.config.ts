@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 const pages = process.env.DEPLOY_TARGET === 'pages'
-const base = '/virtualphotobooth/'
+const base = '/virtualphotobooth/docs/'
 export default defineConfig({
   base: pages ? base : '/',
   plugins: pages ? [{
