@@ -20,3 +20,7 @@ Gunakan data contoh. Harga dan syarat masih ilustratif. Booking otomatis menghas
 Tautan booking memuat akses ke data pemesan dan lampiran. Rahasiakan tautan tersebut dan tautan pemilik. Hanya bagikan QR tamu. Siapa pun dengan QR dapat mengirim dan, untuk album terbuka, melihat kiriman. Data disimpan sampai dihapus oleh operator. Sebelum penggunaan komersial siapkan autentikasi, moderasi, kebijakan retensi, kuota, cadangan, serta ketentuan dan verifikasi pembayaran yang sah.
 
 Aset ilustrasi dan komponen Ohsnap diadaptasi dari cabang ohsnap-remix dan studio awal. Lisensi font dan ikon ada di public. Generator QR dari Kazuhiko Arase ada di lib/qr.mjs.
+
+## Deploy ke Render
+
+Blueprint `render.yaml` menyiapkan Node 24, web service Starter, dan disk persisten 1 GB di Singapura. Impor repo sebagai Blueprint di Render. Build menjalankan `npm ci && npm run build`, lalu server dijalankan dengan `npm start`. Disk menyimpan foto dan booking di `/var/data`. Paket Starter dan disk dapat menimbulkan biaya, jadi periksa harga yang ditampilkan Render sebelum menyetujui pembuatan layanan. Setelah deploy, gunakan URL Render untuk seluruh alur. GitHub Pages hanya menayangkan bagian statis.

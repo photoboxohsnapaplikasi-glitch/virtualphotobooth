@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: virtual-photobooth-ohsnap
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    disk:
+      name: ohsnap-media
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.3
+      - key: DATA_DIR
+        value: /var/data
