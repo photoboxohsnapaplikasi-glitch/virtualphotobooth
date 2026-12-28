@@ -7,7 +7,7 @@ import './globals.css'
 import './flows.css'
 const Page =
   { '/booking': Book, '/demo': Demo, '/acara': Guest }[
-    location.pathname.replace(/\/$/, '')
+    location.pathname.replace(/^\/virtualphotobooth(?=\/|$)/, '').replace(/\/$/, '')
   ] || Home
 createRoot(document.getElementById('root')!).render(<Page />)
 if (location.hash)
