@@ -1,14 +1,14 @@
 @font-face {
   font-family: DM;
-  src: url(public/fonts/dm-sans.woff2);
+  src: url(/fonts/dm-sans.woff2);
 }
 @font-face {
   font-family: Cap;
-  src: url(public/fonts/caprasimo.woff2);
+  src: url(/fonts/caprasimo.woff2);
 }
 @font-face {
   font-family: Pen;
-  src: url(public/fonts/caveat.woff2);
+  src: url(/fonts/caveat.woff2);
 }
 * {
   box-sizing: border-box;
@@ -240,7 +240,7 @@ h2 {
 }
 .paper i {
   display: block;
-  background: url(public/poses.webp) 1% 1%/204% 306%;
+  background: url(/poses.webp) 1% 1%/204% 306%;
   aspect-ratio: 1.5;
   margin-bottom: 5%;
 }

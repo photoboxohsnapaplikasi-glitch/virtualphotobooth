@@ -1,0 +1,109 @@
+import {
+  bucket,
+  invalid,
+  json,
+  valid,
+  guard,
+  asset,
+  jpeg,
+} from '../../../lib/storage'
+export async function GET(r: Request) {
+  const q = new URL(r.url).searchParams,
+    id = q.get('id') || '',
+    file = q.get('file') || ''
+  if (!valid(id)) return invalid()
+  if (file === 'cover') return asset('cover/' + id)
+  const record = await bucket().get('events/' + id)
+  if (!record) return invalid(404)
+  const { viewer, ...album } = await record.json<{ viewer?: string }>()
+  if (viewer && q.get('viewer') !== viewer)
+    return file
+      ? invalid(403)
+      : json({ album: { ...album, locked: true }, entries: [] })
+  if (file)
+    return /^\d{13}-[a-f0-9-]{36}$/.test(file)
+      ? asset('entries/' + id + '/' + file)
+      : invalid()
+  const prefix = 'entries/' + id + '/'
+  const entries = []
+  for (const obj of bucket().list({ prefix })) {
+    const key = obj.key.slice(prefix.length),
+      data = obj.customMetadata
+    if (!data?.detail) continue
+    const payload = JSON.parse(decodeURIComponent(data.detail))
+    entries.push({
+      ...payload,
+      id: key,
+      src:
+        payload.type === 'Ucapan'
+          ? ''
+          : '/api/event?id=' +
+            id +
+            '&file=' +
+            key +
+            (viewer ? '&viewer=' + viewer : ''),
+    })
+  }
+  return json({ album, entries })
+}
+export async function POST(r: Request) {
+  if (!guard(r)) return invalid(403)
+  const f = await r.formData(),
+    id = String(f.get('id'))
+  if (!valid(id) || !(await bucket().head('events/' + id))) return invalid(404)
+  const type = String(f.get('type')),
+    author =
+      String(f.get('author') || '')
+        .trim()
+        .slice(0, 45) || 'Tamu',
+    note = String(f.get('note') || '')
+      .trim()
+      .slice(0, 300)
+  const file = f.get('file')
+  let contentType = 'text/plain',
+    src: Uint8Array | ArrayBuffer | string = '',
+    ext = 'txt'
+  if (type === 'Ucapan') {
+    if (!note) return invalid()
+  } else if (type === 'GIF') {
+    if (
+      !file ||
+      typeof file === 'string' ||
+      file.type !== 'image/gif' ||
+      file.size > 5000000
+    )
+      return invalid()
+    src = await file.arrayBuffer()
+    if (new TextDecoder().decode(src.slice(0, 6)) !== 'GIF89a') return invalid()
+    ext = 'gif'
+    contentType = 'image/gif'
+  } else if (type === 'Foto') {
+    const arr = await jpeg(file)
+    if (!arr) return invalid()
+    src = arr
+    contentType = 'image/jpeg'
+    ext = 'jpg'
+  } else if (type === 'Video' || type === 'Suara') {
+    if (!file || typeof file === 'string' || !file.size || file.size > 12000000)
+      return invalid()
+    contentType = file.type.split(';')[0]
+    if (
+      !(
+        type === 'Video'
+          ? ['video/webm', 'video/mp4']
+          : ['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/wav']
+      ).includes(contentType)
+    )
+      return invalid()
+    src = await file.arrayBuffer()
+    ext = contentType.split('/')[1].replace('mpeg', 'mp3')
+  } else return invalid()
+  const detail = encodeURIComponent(JSON.stringify({ type, author, note, ext }))
+  if (detail.length > 1960) return invalid()
+  const key = String(9999999999999 - Date.now()) + '-' + crypto.randomUUID()
+  await bucket().put('entries/' + id + '/' + key, src, {
+    httpMetadata: { contentType },
+    customMetadata: { detail },
+  })
+  return json({ key }, 201)
+}
