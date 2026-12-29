@@ -20,7 +20,7 @@ function render() {
   ctx.fillRect(0, 0, 600, c.height);
   for (let i = 0; i < n; i++) {
     let y = 20 + i * 350;
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = photos[i] ? "#fff" : "#f7f7f8";
     ctx.fillRect(20, y, 560, 330);
     let p = photos[i];
     if (p) {
@@ -39,16 +39,16 @@ function render() {
       );
       ctx.restore();
     } else {
-      ctx.fillStyle = "#19449a";
+      ctx.fillStyle = "#68686f";
       ctx.font = "24px system-ui";
       ctx.textAlign = "center";
-      ctx.fillText("SNAP " + (i + 1), 300, y + 175);
+      ctx.fillText("Foto " + (i + 1), 300, y + 175);
     }
   }
-  ctx.fillStyle = $("frame").value === "#19449a" ? "white" : "#19449a";
+  ctx.fillStyle = $("frame").value === "#19449a" ? "white" : "#1c1c1e";
   ctx.textAlign = "center";
-  ctx.font = "30px Cap";
-  ctx.fillText("OH SNAP!", 300, c.height - 48);
+  ctx.font = '600 30px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  ctx.fillText("OhSnap!", 300, c.height - 48);
   ctx.font = "18px system-ui";
   ctx.fillText($("note").value, 300, c.height - 20, 560);
   v.style.filter = $("filter").value;
@@ -249,4 +249,3 @@ cameraUI();
 navigate();
 window.addEventListener("hashchange", navigate);
 window.addEventListener("pagehide", stop);
-document.fonts.load("30px Cap").then(render);

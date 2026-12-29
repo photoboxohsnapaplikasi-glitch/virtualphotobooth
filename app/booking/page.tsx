@@ -408,25 +408,37 @@ export default function Book() {
       <SubHeader title="Booking" />
       <main className="flow paper">
         {!order && (offline || !config.booking) ? (
-          <div className="panel center">
-            <h1>Rencanakan acaramu</h1>
-            <p>
-              {offline
-                ? 'Untuk reservasi, bagikan pilihan paket dan tanggal acaramu lewat WhatsApp.'
-                : 'Pemesanan online sedang ditutup.'}
-            </p>
-            <br />
-            <a
-              className="btn sun"
-              href={wa(
-                'Halo Ohsnap, saya ingin memesan paket ' +
-                  pack.name +
-                  ' untuk acara saya.',
-              )}
-            >
-              Konsultasi via WhatsApp
-            </a>
-          </div>
+          <section className="reservation">
+            <img src={photos[0]} alt="Pengantin di pesta kebun" />
+            <div>
+              <div className="eyebrow">Booking acara</div>
+              <h1>
+                Rencanakan <em>acaramu.</em>
+              </h1>
+              <p>
+                {offline
+                  ? 'Kirim pilihan paket dan tanggal acara untuk mengecek ketersediaan lewat WhatsApp.'
+                  : 'Pemesanan online sedang ditutup.'}
+              </p>
+              <div className="selection">
+                Paket {pack.name}
+                <strong>{money(pack.price)}</strong>
+              </div>
+              <a
+                className="btn sun"
+                href={wa(
+                  'Halo Ohsnap, saya ingin memesan paket ' +
+                    pack.name +
+                    ' untuk acara saya.',
+                )}
+              >
+                <MessageCircle /> Konsultasi via WhatsApp
+              </a>
+              <a href={base + '#paket'} className="textlink">
+                Lihat paket lain
+              </a>
+            </div>
+          </section>
         ) : order ? (
           <OrderPage record={order} />
         ) : (
