@@ -1,14 +1,14 @@
 @font-face {
   font-family: DM;
-  src: url(/fonts/dm-sans.woff2);
+  src: url(/virtualphotobooth/docs/fonts/dm-sans.woff2);
 }
 @font-face {
   font-family: Cap;
-  src: url(/fonts/caprasimo.woff2);
+  src: url(/virtualphotobooth/docs/fonts/caprasimo.woff2);
 }
 @font-face {
   font-family: Pen;
-  src: url(/fonts/caveat.woff2);
+  src: url(/virtualphotobooth/docs/fonts/caveat.woff2);
 }
 * {
   box-sizing: border-box;
@@ -240,7 +240,7 @@ h2 {
 }
 .paper i {
   display: block;
-  background: url(/poses.webp) 1% 1%/204% 306%;
+  background: url(/virtualphotobooth/docs/poses.webp) 1% 1%/204% 306%;
   aspect-ratio: 1.5;
   margin-bottom: 5%;
 }
@@ -551,3 +551,11 @@ form button,
     transition: none !important;
   }
 }
+/* Personal studio */
+body {background:#fffafa;color:#31262b;--blue:#ac385b;--pink:#c35778;--paper:#fff4f6}
+body:after, .intro img, .spark,.heart,.rays,.arrow,.paper:before,footer:before{display:none}
+.logo,.intro h1,section h2{font-family:Georgia,serif;font-weight:400}
+section:not(#home){border:1px solid #eddee4;background:white;border-radius:10px}
+.btn {box-shadow:none}
+.paper.right{background:white}
+.signature{font-family:Georgia,serif;font-weight:400;font-style:italic}

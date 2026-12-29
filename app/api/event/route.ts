@@ -1,3 +1,5 @@
+import { owns } from '../../../lib/accounts'
+import { backupEntry, destination } from '../../../lib/backup'
 import {
   bucket,
   invalid,
@@ -15,8 +17,14 @@ export async function GET(r: Request) {
   if (file === 'cover') return asset('cover/' + id)
   const record = await bucket().get('events/' + id)
   if (!record) return invalid(404)
-  const { viewer, ...album } = await record.json<{ viewer?: string }>()
-  if (viewer && q.get('viewer') !== viewer)
+  const { owner, viewer, ...album } = await record.json<{
+    owner?: string
+    viewer?: string
+  }>()
+  if (
+    (owner && (!q.has('owner') || !owns(r, owner))) ||
+    (viewer && q.get('viewer') !== viewer)
+  )
     return file
       ? invalid(403)
       : json({ album: { ...album, locked: true }, entries: [] })
@@ -25,7 +33,7 @@ export async function GET(r: Request) {
       ? asset('entries/' + id + '/' + file)
       : invalid()
   const prefix = 'entries/' + id + '/'
-  const entries = []
+  const entries: import('../../../lib/model').Entry[] = []
   for (const obj of bucket().list({ prefix })) {
     const key = obj.key.slice(prefix.length),
       data = obj.customMetadata
@@ -41,7 +49,7 @@ export async function GET(r: Request) {
             id +
             '&file=' +
             key +
-            (viewer ? '&viewer=' + viewer : ''),
+            (owner ? '&owner=1' : viewer ? '&viewer=' + viewer : ''),
     })
   }
   return json({ album, entries })
@@ -98,9 +106,26 @@ export async function POST(r: Request) {
     src = await file.arrayBuffer()
     ext = contentType.split('/')[1].replace('mpeg', 'mp3')
   } else return invalid()
-  const detail = encodeURIComponent(JSON.stringify({ type, author, note, ext }))
-  if (detail.length > 1960) return invalid()
+  const meta = { type, author, note, ext }
+  const detail = encodeURIComponent(
+    JSON.stringify({
+      ...meta,
+      size: typeof src === 'string' ? 0 : src.byteLength,
+      destination,
+    }),
+  )
   const key = String(9999999999999 - Date.now()) + '-' + crypto.randomUUID()
+  try {
+    await backupEntry(
+      id,
+      key,
+      typeof src === 'string' ? new Uint8Array() : new Uint8Array(src),
+      contentType,
+      meta,
+    )
+  } catch {
+    return invalid(503)
+  }
   await bucket().put('entries/' + id + '/' + key, src, {
     httpMetadata: { contentType },
     customMetadata: { detail },

@@ -56,52 +56,22 @@ function layout(n: number) {
 // Keep the studio preview and exported JPEG on the same pixel grid.
 async function makeStamp(album: Album, color: string, count: number) {
   const { w, footer, pad } = layout(count)
-  const [mascot, logo] = await Promise.all([
-    loadImage('/kitty.webp'),
-    loadImage('/ohsnap.webp'),
-    document.fonts.load('700 36px Caveat'),
-    document.fonts.load('800 36px DM'),
-  ])
+  await document.fonts.load('500 36px Wedding')
   const stamp = document.createElement('canvas')
   stamp.width = w
   stamp.height = footer
   const g = stamp.getContext('2d')!
   g.imageSmoothingQuality = 'high'
-  const mark = Math.min(footer * 0.73, w * 0.15)
-  g.drawImage(
-    mascot,
-    w - mark - pad * 0.9,
-    (footer - mark * 0.933) / 2,
-    mark,
-    mark * 0.933,
-  )
-  const logoW = w * 0.165,
-    logoH = (logoW * 143) / 803
-  const x = pad * 0.9,
-    y = (footer - logoH) / 2
-  if (color.toLowerCase() !== '#ffc3e3') {
-    g.fillStyle = '#ffc3e3'
-    g.beginPath()
-    g.roundRect(
-      x - w * 0.01,
-      y - w * 0.01,
-      logoW + w * 0.02,
-      logoH + w * 0.02,
-      w * 0.013,
-    )
-    g.fill()
-  }
-  g.drawImage(logo, 321, 907, 803, 143, x, y, logoW, logoH)
   g.fillStyle = ink(color)
   g.textAlign = 'center'
-  g.font = '700 ' + Math.round(w * 0.086) + 'px Caveat'
-  g.fillText(album.title, w / 2, footer * 0.51, w * 0.55)
-  g.font = '800 ' + Math.round(w * 0.041) + 'px DM'
+  g.font = 'italic 500 ' + Math.round(w * 0.082) + 'px Wedding'
+  g.fillText(album.title, w / 2, footer * 0.51, w * 0.92)
+  g.font = '500 ' + Math.round(w * 0.026) + 'px DM'
   g.fillText(
     niceDate(album.date) || 'VIRTUAL PHOTOBOOTH BY OHSNAP',
     w / 2,
     footer * 0.815,
-    w * 0.55,
+    w * 0.92,
   )
   return stamp
 }
@@ -230,7 +200,7 @@ export function Photo({
     files = useRef<HTMLInputElement>(null),
     alive = useRef(true),
     urls = useRef<string[]>([])
-  const choices = [album.colors[2], '#fffefa', '#19449a', '#da2b8a', '#ffe2f0']
+  const choices = [album.colors[2], '#fffefa', '#413434', '#b85674', '#f9e8ea']
   const filled = pics.length === count,
     { pw, ph, gap, pad, w } = layout(count)
   function stop() {
@@ -322,7 +292,7 @@ export function Photo({
     setBusy(true)
     err('')
     try {
-      const items = []
+      const items: string[] = []
       for (const f of Array.from(raw).slice(0, count - pics.length)) {
         const url = URL.createObjectURL(await shrink(f))
         urls.current.push(url)
@@ -437,13 +407,7 @@ export function Photo({
               <button
                 key={i}
                 aria-label={
-                  [
-                    'Tema acara',
-                    'Putih',
-                    'Biru OH SNAP!',
-                    'Fuchsia',
-                    'Pink muda',
-                  ][i]
+                  ['Tema acara', 'Putih', 'Espresso', 'Fuchsia', 'Pink muda'][i]
                 }
                 aria-pressed={i === frame}
                 onClick={() => setFrame(i)}

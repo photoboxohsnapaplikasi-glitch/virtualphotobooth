@@ -16,3 +16,7 @@ services:
         value: 24.22.3
       - key: DATA_DIR
         value: /var/data
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

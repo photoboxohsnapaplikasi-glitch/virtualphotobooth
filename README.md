@@ -1,26 +1,43 @@
 # Virtual Photobooth by Ohsnap
 
-Situs React dengan API Express dan SQLite. Gunakan Node 22.13+ atau Node 24. Jalankan `npm ci`, lalu `npm run dev` dan buka http://localhost:3000. Perintah dev membangun antarmuka sekali sebelum menjalankan server. Ulangi setelah perubahan. Jalankan `npm test` untuk menguji pemisahan akses galeri privat.
+Aplikasi React dengan server Express dan SQLite, untuk Node.js 24. Satu server melayani beranda, buku tamu, dashboard pemesan, dan panel admin. GitHub Pages menyediakan pratinjau statis.
 
-## Menjalankan di server
+## Menjalankan server
 
-Jalankan `npm run build` lalu `npm start`. Gunakan satu instance dengan volume persisten di DATA_DIR (default ./data), di luar dist. PORT default 3000. Gunakan HTTPS dan teruskan Host asli pada reverse proxy. Kamera dan mikrofon memerlukan HTTPS atau localhost. QR menggunakan origin saat booking dibuka. Hosting statis saja tidak menjalankan API.
+Jalankan `npm ci`, `npm run check`, `npm test`, lalu `npm run build`. Tetapkan variabel lingkungan di server, kemudian jalankan `npm start`. Untuk pengembangan, `npm run dev` menjalankan build dan memulai server. Kunjungi http://localhost:3000. Gunakan HTTPS agar kamera dan mikrofon berfungsi di HP.
 
-## Alur
+| Variabel | Kegunaan |
+|---|---|
+| ADMIN_EMAIL dan ADMIN_PASSWORD | Akun admin. Gunakan kata sandi unik minimal 10 karakter. Tanpa keduanya akses admin dinonaktifkan. |
+| DATA_DIR | Direktori persisten SQLite untuk data akun, pesanan, dan salinan lokal berkas. Default ./data. Letakkan di luar folder publik. |
+| PORT | Port server. Default 3000. |
+| APP_ORIGIN | Opsional bila reverse proxy mengubah Host. Isi origin HTTPS tepercaya tanpa garis miring penutup. |
+| NODE_ENV | Gunakan production di hosting HTTPS. |
+| VITE_ADMIN_WA | Nomor WhatsApp publik bawaan, format 62…, dapat diatur juga dari dashboard admin. |
 
-- /demo membuka sesi lokal selama 15 menit dengan batas 3 kiriman foto, 1 GIF, 1 video, 1 pesan suara dan 2 ucapan. Muat ulang mengakhiri sesi.
-- /booking menyimpan formulir, waktu dan versi persetujuan, sampul, serta lampiran bukti simulasi. Halaman konfirmasi memuat kode, invoice cetak, tautan WhatsApp dan QR.
-- /acara dibuka dari QR. Kiriman dipisah per acara. Galeri memeriksa pembaruan setiap 15 detik saat aktif. Buku kenangan bisa dicetak ke PDF. Rekaman diputar di web.
-- /studio/ mempertahankan studio pribadi dan galeri lokal versi awal.
+Masukkan rahasia melalui pengaturan hosting. Jangan taruh rahasia dalam variabel VITE_ atau dalam repo.
 
-## Batas penggunaan
+## Empat alur
 
-Gunakan data contoh. Harga dan syarat masih ilustratif. Booking otomatis menghasilkan album uji tanpa verifikasi admin. Belum ada pembayaran, pengiriman pesan otomatis atau dashboard admin. Konfigurasi VITE_ADMIN_WA dengan nomor resmi berformat 62… sebelum build. Jika kosong, WhatsApp membuka pemilih kontak.
+1. Di /booking pemesan memilih paket, mengisi data dan desain, membuat kata sandi, lalu menerima kode booking. Paket dan pembayaran masih simulasi. Bukti pembayaran berupa gambar contoh. Tidak ada penagihan atau verifikasi bank otomatis.
+2. Pemesan masuk di /login dengan kode booking dan kata sandi. Setiap booking memiliki satu akun. Cetak QR, unduh hasil, putar rekaman, atau baca pesan. Bagikan hanya QR atau tautan tamu.
+3. Tamu membuka /acara?id=… dari QR, memilih Mulai, lalu mengirim foto, video, pesan suara, GIF atau catatan. Galeri baru privat secara default. Tamu di galeri terbuka bisa melihat kiriman lain. Album privat lama yang sudah memakai tautan pemilik tetap mengenali tautan tersebut.
+4. Admin masuk di /admin. Menu Pemasukan menjumlahkan nominal kumulatif yang dicatat manual pada tiap pesanan. Perubahan harga berlaku untuk pesanan baru. Menu Akun pemesan dapat mengaktifkan, menonaktifkan, atau mengatur ulang kata sandi. Untuk pesanan versi lama, atur dahulu kata sandi pemesan. Pemilik akun yang dinonaktifkan atau direset harus masuk lagi.
 
-Tautan booking memuat akses ke data pemesan dan lampiran. Rahasiakan tautan tersebut dan tautan pemilik. Hanya bagikan QR tamu. Siapa pun dengan QR dapat mengirim dan, untuk album terbuka, melihat kiriman. Data disimpan sampai dihapus oleh operator. Sebelum penggunaan komersial siapkan autentikasi, moderasi, kebijakan retensi, kuota, cadangan, serta ketentuan dan verifikasi pembayaran yang sah.
+Demo /demo berlangsung 15 menit di tab saat ini. /studio/ membuka studio pribadi dan galeri lokal.
 
-Aset ilustrasi dan komponen Ohsnap diadaptasi dari cabang ohsnap-remix dan studio awal. Lisensi font dan ikon ada di public. Generator QR dari Kazuhiko Arase ada di lib/qr.mjs.
+## IDrive.com
 
-## Deploy ke Render
+Untuk salinan cloud langsung, gunakan IDrive e2 dengan bucket privat. Di server, isi kelima variabel `IDRIVE_ENDPOINT` (HTTPS dari konsol e2), `IDRIVE_REGION`, `IDRIVE_BUCKET`, `IDRIVE_ACCESS_KEY_ID`, dan `IDRIVE_SECRET_ACCESS_KEY`. Gunakan kunci yang hanya boleh menulis ke awalan ohsnap/ di bucket tujuan. Mulai ulang layanan. Uji sebuah kiriman dan periksa folder di konsol e2.
 
-Blueprint `render.yaml` menyiapkan Node 24, web service Starter, dan disk persisten 1 GB di Singapura. Impor repo sebagai Blueprint di Render. Build menjalankan `npm ci && npm run build`, lalu server dijalankan dengan `npm start`. Disk menyimpan foto dan booking di `/var/data`. Paket Starter dan disk dapat menimbulkan biaya, jadi periksa harga yang ditampilkan Render sebelum menyetujui pembuatan layanan. Setelah deploy, gunakan URL Render untuk seluruh alur. GitHub Pages hanya menayangkan bagian statis.
+Jika memakai IDrive Backup biasa, jalankan aplikasi pada host dengan klien IDrive. Arahkan `IDRIVE_SYNC_DIR` ke folder persisten di luar direktori publik dan sertakan folder tersebut dalam jadwal pencadangan IDrive. Aplikasi hanya dapat memverifikasi penulisan ke folder. Klien IDrive menangani transfer cloud secara terpisah.
+
+Gunakan satu metode. Tanpa konfigurasi, kiriman disimpan di SQLite. Jika e2 dikonfigurasi, aplikasi menunggu unggahan berhasil sebelum mengonfirmasi kiriman. Salinan tersusun di ohsnap/<id acara>/ dengan berkas media dan JSON untuk pengirim serta catatan. Pengaturan berlaku untuk kiriman tamu baru. Foto sampul, bukti, akun, dan database tetap berada di disk server. Siapkan cadangan database terpisah dan sesuaikan kapasitas disk dengan pemakaian.
+
+## Publikasi
+
+Blueprint render.yaml menjalankan satu Web Service Starter dan disk persisten 1 GB di Singapura. Layanan ini berbayar. Masukkan ADMIN_EMAIL dan ADMIN_PASSWORD melalui Render. Gunakan URL server untuk booking, login, QR, dan pengaturan. Sebelum acara sungguhan, sesuaikan kebijakan penyimpanan, ketentuan, dan kontak.
+
+Jalankan `npm run pages` untuk membangun ulang docs dari kode sumber. Jika server publik sudah aktif, tetapkan VITE_APP_URL ke origin HTTPS server sebelum menjalankan perintah itu. Tanpa server, Pages menyediakan demo, contoh dashboard, dan konsultasi WhatsApp. Perubahan dashboard admin tampil di beranda server.
+
+Foto utama merupakan ilustrasi AI. Foto pendamping berasal dari aset Ohsnap di repo. Font Cormorant Garamond, DM Sans, dan Italianno menggunakan SIL OFL. Ikon Lucide dan pustaka QR menyertakan lisensi masing-masing.

@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 const folder = process.env.DATA_DIR || 'data'
 mkdirSync(folder, { recursive: true, mode: 0o700 })
-const db = new DatabaseSync(folder + '/ohsnap.sqlite')
+export const db = new DatabaseSync(folder + '/ohsnap.sqlite')
 db.exec(
   'CREATE TABLE IF NOT EXISTS assets (key TEXT PRIMARY KEY, body BLOB, mime TEXT, detail TEXT)',
 )
@@ -17,7 +17,7 @@ const store = {
   ) {
     db.prepare('INSERT OR REPLACE INTO assets VALUES (?,?,?,?)').run(
       key,
-      Buffer.from(body),
+      body instanceof ArrayBuffer ? new Uint8Array(body) : Buffer.from(body),
       meta?.httpMetadata.contentType || 'image/jpeg',
       meta?.customMetadata.detail || '',
     )
@@ -58,6 +58,7 @@ export function guard(r: Request) {
   const origin = r.headers.get('origin')
   return (
     (!origin ||
+      origin === process.env.APP_ORIGIN ||
       new URL(origin).host ===
         (r.headers.get('host') || new URL(r.url).host)) &&
     Number(r.headers.get('content-length') || 0) < 13500000
@@ -77,10 +78,10 @@ export async function jpeg(f: FormDataEntryValue | null) {
 export async function asset(key: string) {
   const a = await bucket().get(key)
   if (!a) return invalid(404)
-  return new Response(a.body, {
+  return new Response(new Uint8Array(a.body), {
     headers: {
       'Content-Type': a.httpMetadata?.contentType || 'image/jpeg',
-      'Cache-Control': 'private, max-age=900',
+      'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'; sandbox",
     },

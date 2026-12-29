@@ -551,3 +551,11 @@ form button,
     transition: none !important;
   }
 }
+/* Personal studio */
+body {background:#fffafa;color:#31262b;--blue:#ac385b;--pink:#c35778;--paper:#fff4f6}
+body:after, .intro img, .spark,.heart,.rays,.arrow,.paper:before,footer:before{display:none}
+.logo,.intro h1,section h2{font-family:Georgia,serif;font-weight:400}
+section:not(#home){border:1px solid #eddee4;background:white;border-radius:10px}
+.btn {box-shadow:none}
+.paper.right{background:white}
+.signature{font-family:Georgia,serif;font-weight:400;font-style:italic}

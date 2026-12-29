@@ -1,3 +1,4 @@
+import { base, config, offline, service } from '../paths'
 import { useEffect, useState, useRef } from 'react'
 import {
   Camera,
@@ -38,7 +39,7 @@ const initial: Booking = {
   note: '',
   theme: themes[0].name,
   colors: themes[0].c,
-  privateAlbum: false,
+  privateAlbum: true,
   agreement: true,
 }
 const terms = [
@@ -52,7 +53,7 @@ const terms = [
   ],
   [
     'Foto & privasi',
-    'Gunakan foto yang boleh dibagikan. Sampul dan nama panggilan terlihat oleh pemegang tautan acara. Aktifkan galeri privat agar hanya pemegang tautan pemilik yang bisa melihat kiriman. Detail pemesan dan bukti pembayaran terpisah dari galeri.',
+    'Gunakan foto yang boleh dibagikan. Sampul dan nama panggilan terlihat oleh pemegang tautan acara. Aktifkan galeri privat agar hanya pemesan dan admin yang bisa melihat kiriman. Detail pemesan dan bukti pembayaran terpisah dari galeri.',
   ],
   [
     'Penyimpanan',
@@ -95,7 +96,15 @@ function OrderPage({ record }: { record: Order }) {
       <div className="center">
         <CircleCheck size={48} />
         <h1>Booking tersimpan.</h1>
-        <p>Menunggu konfirmasi admin · {record.code}</p>
+        <p>
+          Kode masuk pemesan · <strong>{record.code}</strong>
+        </p>
+        <a
+          className="textlink"
+          href={service('login') + '?code=' + record.code}
+        >
+          Masuk ke dashboard pemesan
+        </a>
       </div>
       <div className="review">
         {[
@@ -106,7 +115,7 @@ function OrderPage({ record }: { record: Order }) {
           ['Tema', record.theme],
           ['Paket', pack.name],
           ['Akses galeri', record.privateAlbum ? 'Privat' : 'Semua tamu'],
-          ['Estimasi', money(pack.price)],
+          ['Estimasi', money(record.price ?? pack.price)],
           [
             'Ketentuan',
             record.terms +
@@ -209,7 +218,7 @@ function OrderPage({ record }: { record: Order }) {
           <h3>Photobooth acaramu</h3>
           <p>
             QR membuka album untuk tamu yang punya akses ke situs ini. Simpan
-            tautan halaman booking ini untuk kembali.
+            kode booking untuk masuk ke dashboard.
           </p>
           <div className="choices">
             <a className="textlink" href={eventUrl}>
@@ -251,6 +260,7 @@ function OrderPage({ record }: { record: Order }) {
 export default function Book() {
   const [step, stepTo] = useState(0),
     [b, set] = useState(initial),
+    [password, setPassword] = useState(''),
     [agreed, agree] = useState(false),
     [confirm, verify] = useState(false),
     [custom, setCustom] = useState(''),
@@ -275,6 +285,10 @@ export default function Book() {
       loading(true)
       fetch('/api/order?id=' + encodeURIComponent(id))
         .then(async (r) => {
+          if (r.status === 403) {
+            location.replace(service('login'))
+            return
+          }
           if (!r.ok) throw Error()
           save(await r.json())
         })
@@ -367,6 +381,7 @@ export default function Book() {
         'data',
         JSON.stringify({ ...b, kind: b.kind === 'Lainnya' ? custom : b.kind }),
       )
+      body.append('password', password)
       body.append('image', cover, 'sampul.jpg')
       const res = await fetch('/api/order', { method: 'POST', body })
       if (!res.ok)
@@ -392,7 +407,27 @@ export default function Book() {
     <>
       <SubHeader title="Booking" />
       <main className="flow paper">
-        {order ? (
+        {!order && (offline || !config.booking) ? (
+          <div className="panel center">
+            <h1>Rencanakan acaramu</h1>
+            <p>
+              {offline
+                ? 'Untuk reservasi, bagikan pilihan paket dan tanggal acaramu lewat WhatsApp.'
+                : 'Pemesanan online sedang ditutup.'}
+            </p>
+            <br />
+            <a
+              className="btn sun"
+              href={wa(
+                'Halo Ohsnap, saya ingin memesan paket ' +
+                  pack.name +
+                  ' untuk acara saya.',
+              )}
+            >
+              Konsultasi via WhatsApp
+            </a>
+          </div>
+        ) : order ? (
           <OrderPage record={order} />
         ) : (
           <div className="panel booking">
@@ -574,7 +609,7 @@ export default function Book() {
                       }
                     />
                     Galeri privat · Tamu hanya bisa mengirim. Kiriman bisa
-                    dilihat lewat tautan pemilik.
+                    dilihat di dashboard pemesan.
                   </label>
                   <div className="designGrid">
                     <div>
@@ -690,6 +725,22 @@ export default function Book() {
                       </div>
                     ))}
                   </div>
+                  <label className="field">
+                    Kata sandi dashboard pemesan
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      minLength={10}
+                      maxLength={128}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                    <small>
+                      Minimal 10 karakter. Kode masuk akan muncul setelah
+                      booking tersimpan.
+                    </small>
+                  </label>
                   <label className="tick">
                     <input
                       type="checkbox"
@@ -714,7 +765,7 @@ export default function Book() {
                     Kembali
                   </button>
                 ) : (
-                  <a href="/#paket" className="textlink">
+                  <a href={base + '#paket'} className="textlink">
                     Lihat Paket
                   </a>
                 )}

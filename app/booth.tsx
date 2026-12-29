@@ -1,3 +1,4 @@
+import { service, base } from './paths'
 import { useState, useEffect, useRef } from 'react'
 import {
   Video,
@@ -60,7 +61,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
       title: 'Nara & Arka',
       date: '',
       colors: themes[0].c,
-      cover: photos[2],
+      cover: base + 'photos/ceremony.webp',
     }),
     [a, first] = useState(''),
     [b, second] = useState(''),
@@ -250,7 +251,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
           <div className="panel center">
             {heading('Demo selesai')}
             <p>Sesi 15 menit berakhir. Kiriman demo sudah dihapus.</p>
-            <a className="btn navy" href="/booking">
+            <a className="btn navy" href={service('booking')}>
               Booking sekarang
             </a>
           </div>
@@ -290,7 +291,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
               }}
             >
               <span className="script">Coba demo</span>
-              {heading('Bikin album kalian.')}
+              {heading('Buku tamu kalian')}
               <p>
                 Isi nama untuk melihatnya di sampul dan bingkai. Atau langsung
                 coba dengan nama contoh.
@@ -363,14 +364,14 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
           <div className="openbook center">
             <button
               className="bookbtn"
-              aria-label="Buka sampul"
+              aria-label="Buka buku tamu"
               onClick={() => go('menu')}
             >
               <Cover album={album} />
             </button>
             <button className="btn sun" onClick={() => go('menu')}>
               <BookHeart />
-              Buka Album
+              Mulai
             </button>
             {!guest && (
               <button className="textlink" onClick={() => go('intro')}>
@@ -385,7 +386,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
               {niceDate(album.date) || 'Hari spesial kita'}
             </span>
             {heading(album.title)}
-            <p>Mau tinggalkan kenangan apa?</p>
+            <p>Kenangan apa yang ingin kamu bagikan?</p>
             <div className="modes">
               {kinds.map((k, i) => {
                 const I = icons[i]
@@ -442,7 +443,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
             {!guest && (
               <div className="demoInfo">
                 Mode demo · Hasil hanya tersimpan di tab ini.{' '}
-                <a href="/booking" className="textlink">
+                <a href={service('booking')} className="textlink">
                   Booking
                 </a>
               </div>
@@ -564,7 +565,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
                 disabled={working || (kind === 'Ucapan' && !text.trim())}
               >
                 <Send />
-                {working ? 'Mengirim…' : 'Kirim ke Galeri'}
+                {working ? 'Mengirim…' : 'Simpan di buku tamu'}
               </button>
             </form>
           </div>
@@ -679,7 +680,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
                 Tambah Momen
               </button>
               {!guest ? (
-                <a className="btn outline" href="/booking">
+                <a className="btn outline" href={service('booking')}>
                   <CalendarDays />
                   Booking
                 </a>

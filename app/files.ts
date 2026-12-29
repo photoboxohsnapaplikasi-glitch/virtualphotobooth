@@ -34,5 +34,5 @@ export function ink(bg: string) {
   const [r, g, b] = [1, 3, 5]
     .map((i) => parseInt(bg.slice(i, i + 2), 16) / 255)
     .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-  return r * 0.2126 + g * 0.7152 + b * 0.0722 > 0.22 ? '#142e70' : '#fff'
+  return r * 0.2126 + g * 0.7152 + b * 0.0722 > 0.22 ? '#3f2b31' : '#fff'
 }

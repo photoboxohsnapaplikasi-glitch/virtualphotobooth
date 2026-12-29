@@ -1,3 +1,5 @@
+import { packages } from '../lib/config'
+import { base, config } from './paths'
 import { useEffect, useRef } from 'react'
 import { X } from './icons'
 export const photos = [
@@ -8,7 +10,7 @@ export const photos = [
   'gallery2',
   'gallery3',
   'friends1',
-].map((f) => '/photos/' + f + '.webp')
+].map((f) => base + 'photos/' + f + '.webp')
 export const labels = [
   'Pesta kebun',
   'Sahabat pengantin',
@@ -22,10 +24,12 @@ export function Logo() {
   return (
     <a
       className="logo"
-      href="/"
+      href={base}
       aria-label="VIRTUAL PHOTOBOOTH BY OHSNAP Beranda"
     >
-      <span className="wordmark" role="img" aria-label="OH SNAP!" />
+      <span className="wordmark">
+        Oh<span>Snap!</span>
+      </span>
     </a>
   )
 }
@@ -35,7 +39,7 @@ export function SubHeader({ title }: { title: string }) {
       <div className="wrap">
         <Logo />
         <span>{title}</span>
-        <a className="textlink" href="/">
+        <a className="textlink" href={base}>
           Beranda
         </a>
       </div>
@@ -98,38 +102,9 @@ export function Modal({
     </dialog>
   )
 }
-export const packs = [
-  {
-    name: 'Mini',
-    price: 200000,
-    features: ['QR digital untuk tamu', 'Satu bingkai klasik', 'Album digital'],
-  },
-  {
-    name: 'Pop',
-    price: 275000,
-    features: [
-      'Semua fitur Mini',
-      'Bingkai sesuai tema acara',
-      'Buku foto versi PDF',
-    ],
-  },
-  {
-    name: 'Party',
-    price: 350000,
-    features: ['Semua fitur Pop', 'Kartu QR cetak', 'Buku foto cetak A4'],
-  },
-  {
-    name: 'All In',
-    price: 475000,
-    features: [
-      'Semua fitur Party',
-      'Kru pendamping di lokasi',
-      'Bantuan tamu selama acara',
-    ],
-  },
-]
+export const packs = packages
 export const themes = [
-  { name: 'OH SNAP!', c: ['#19449a', '#da2b8a', '#ffc3e3'] },
+  { name: 'OH SNAP!', c: ['#97636d', '#cc748d', '#fff2f3'] },
   { name: 'Biru Muda', c: ['#143e90', '#f781be', '#dfeaff'] },
   { name: 'Lilac', c: ['#492e79', '#ae91e8', '#ede5ff'] },
   { name: 'Mint', c: ['#055854', '#9ad9ad', '#e7faf3'] },
@@ -148,7 +123,4 @@ export function niceDate(s: string) {
     : ''
 }
 export const wa = (t: string) =>
-  'https://wa.me/' +
-  (import.meta.env.VITE_ADMIN_WA || '') +
-  '?text=' +
-  encodeURIComponent(t)
+  'https://wa.me/' + config.whatsapp + '?text=' + encodeURIComponent(t)

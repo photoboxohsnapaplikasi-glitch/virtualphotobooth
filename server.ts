@@ -1,3 +1,4 @@
+import { portal } from './lib/portal'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import * as event from './app/api/event/route'
@@ -9,6 +10,8 @@ app.use((_req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff')
   next()
 })
+if (process.env.RENDER) app.set('trust proxy', 1)
+app.use('/api/portal', portal)
 app.use(
   '/api',
   rateLimit({ windowMs: 60000, limit: 120 }),
@@ -34,8 +37,21 @@ for (const [path, api] of Object.entries({ event, order })) {
   })
 }
 app.use(express.static('dist', { index: 'index.html' }))
-app.get(['/demo', '/booking', '/acara'], (_req, res) =>
-  res.sendFile('index.html', { root: 'dist' }),
+app.get(
+  ['/demo', '/booking', '/acara', '/login', '/admin', '/dashboard'],
+  (_req, res) => res.sendFile('index.html', { root: 'dist' }),
+)
+app.use(
+  (
+    error: any,
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction,
+  ) => {
+    res
+      .status(error.status === 413 ? 413 : error.status === 400 ? 400 : 500)
+      .json({ error: true })
+  },
 )
 app.listen(Number(process.env.PORT || 3000), '0.0.0.0', () =>
   console.log('OH SNAP! ready'),

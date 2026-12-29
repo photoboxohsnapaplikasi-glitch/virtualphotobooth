@@ -30,6 +30,7 @@ export type Order = Booking & {
   id: string
   event: string
   viewer?: string
+  price?: number
   code: string
   time: string
   proof: boolean
