@@ -1038,10 +1038,6 @@
 .modes {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
-.modes button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
 @media (max-width: 850px) {
   .modes {
     grid-template-columns: repeat(2, minmax(0, 1fr));

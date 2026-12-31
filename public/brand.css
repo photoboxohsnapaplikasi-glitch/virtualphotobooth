@@ -42,12 +42,22 @@ button {
   padding: 0;
   border: none;
 }
-button, a, summary, input[type='checkbox'], select {
+button, a[href], summary, input[type='checkbox'], input[type='radio'], select,
+label[for], label:has(input:is([type='checkbox'], [type='radio'])) {
   cursor: pointer;
 }
-button:disabled {
+button:disabled, input:disabled, select:disabled {
   opacity: 0.55;
-  cursor: default;
+  cursor: not-allowed;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .btn:enabled:hover, a.btn:hover, .accountLink:hover, .pagination button:hover {
+    transform: translateY(-2px);
+  }
+}
+button:enabled:active, a[href]:active, summary:active {
+  opacity: .8;
+  text-decoration: underline;
 }
 a, button, summary svg {
   transition: transform .2s, background-color .2s, border-color .2s, color .2s;
@@ -137,6 +147,10 @@ em {
 .siteHead nav a:hover,
 footer a:hover {
   color: var(--accent);
+}
+footer a:not(.logo):hover, .siteHead nav a:not([aria-current]):hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 .siteHead nav a[aria-current]::after {
   content: '';

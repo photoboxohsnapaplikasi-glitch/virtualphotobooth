@@ -1,19 +1,13 @@
 import './wedding.css'
 import { useState, useEffect, useRef, type KeyboardEvent, type TouchEvent } from 'react'
 import {
-  ArrowUpRight,
   ArrowRight,
   ArrowLeft,
   UserRound,
-  CirclePlay,
   Menu,
   X,
-  QrCode,
-  Mic,
-  BookOpen,
   Check,
   Plus,
-  Camera,
   MessageCircle,
 } from 'lucide-react'
 import { Logo, photos, labels, Modal, money, packs, wa } from './shared'
@@ -34,14 +28,36 @@ const slides = [
   { src: photos[6], alt: 'Tiga sahabat tertawa di photobooth', position: '62% center' },
   { src: photos[2], alt: labels[2] },
 ]
-const features = [
-  [QrCode, 'Pindai QR', 'Tanpa instal aplikasi'],
-  [Camera, 'Foto & video', 'Bingkai sesuai tema'],
-  [Mic, 'Pesan personal', 'Suara dan tulisan'],
-  [BookOpen, 'Album digital', 'Foto dan pesan tamu'],
-] as const
-
 const smallPhoto = (src: string) => src.replace('/photos/', '/photos/preview/')
+
+function PrintLayouts() {
+  const shots = slides.map(({ src }) =>
+    src === coverPhoto.src ? coverPhoto : { src: smallPhoto(src) },
+  )
+  const samples = [[3], [0, 1], [1, 2, 3], [2, 3, 0, 1]]
+  return (
+    <section className="layouts" id="format" aria-labelledby="formatTitle">
+      <div className="wrap">
+        <div>
+          <h2 id="formatTitle">Coba format foto</h2>
+          <p>Pilih contoh untuk membuka demo.</p>
+        </div>
+        <div className="samples">
+          {samples.map((frames) => (
+            <a key={frames.length} href={path('demo') + '?layout=' + frames.length}>
+              <span className={'layoutSample slots' + frames.length} aria-hidden="true">
+                {frames.map((index) => (
+                  <img key={index} {...shots[index]} decoding="async" alt="" />
+                ))}
+              </span>
+              {frames.length} foto
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
 
 // Load gallery originals near the viewport, even on browsers whose built-in
 // lazy-loading threshold spans several phone screens.
@@ -133,10 +149,10 @@ function PhotoStrip() {
           0{slides.length}
         </span>
         <button aria-label="Foto sebelumnya" onClick={() => move(-1)}>
-          <ArrowLeft />
+          <ArrowLeft aria-hidden="true" />
         </button>
         <button aria-label="Foto berikutnya" onClick={() => move(1)}>
-          <ArrowRight />
+          <ArrowRight aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -271,29 +287,13 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
             </h1>
             <p>{config.description}</p>
             <div className="cta">
-              <a className="btn sun" href={service('booking')}>
-                Booking Sekarang <ArrowUpRight size={19} />
-              </a>
-              <a className="btn outline" href={path('demo')}>
-                <CirclePlay /> Coba Demo
-              </a>
+              <a className="btn sun" href={service('booking')}>Pesan photobooth</a>
+              <a className="textlink" href={path('demo')}>Coba buku tamu</a>
             </div>
           </div>
           <PhotoStrip />
         </section>
-        <div className="perks">
-          <div className="wrap">
-            {features.map(([Icon, name, sub]) => (
-              <div key={name}>
-                <Icon />
-                <div>
-                  <h3>{name}</h3>
-                  <p>{sub}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <PrintLayouts />
         <section id="cara-kerja" className="wrap section introGuide">
           <div className="guidePhoto" ref={guide.ref}>
             {guide.visible && <img src={photos[5]} decoding="async" alt={labels[5]} />}
@@ -306,11 +306,11 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
             {[
               [
                 'Bagikan kode QR',
-                'Cetak kode QR untuk meja penerima tamu atau sisipkan tautan buku tamu di undangan kalian.',
+                'Cetak kode QR dari dashboard untuk meja tamu atau sisipkan tautannya di undangan. Tamu bisa langsung membukanya tanpa instal aplikasi.',
               ],
               [
                 'Biarkan tamu bercerita',
-                'Dari HP masing-masing, tamu bisa berfoto, merekam video atau pesan suara, dan menulis ucapan.',
+                'Tamu bisa berfoto dengan bingkai acara kalian, membuat GIF, merekam video atau pesan suara, dan menulis ucapan dari HP.',
               ],
               [
                 'Buka album berdua',
@@ -326,7 +326,7 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
               </div>
             ))}
             <a className="textlink" href={path('demo')}>
-              Coba buku tamu <ArrowRight size={17} />
+              Buka demo buku tamu
             </a>
           </div>
         </section>
@@ -345,30 +345,11 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
                 </button>
               ))}
             </div>
-            <div className="layouts">
-              Coba tata letak foto
-              <div>
-                {[1, 2, 3, 4].map((n) => (
-                  <a
-                    className="textlink"
-                    key={n}
-                    href={path('demo') + '?layout=' + n}
-                  >
-                    <span className={'layoutSample slots' + n} aria-hidden="true">
-                      {Array.from({ length: n }, (_, slot) => <i key={slot} />)}
-                    </span>
-                    {n} foto
-                  </a>
-                ))}
-              </div>
-            </div>
+            <a className="textlink galleryLink" href="#format">Pilih format untuk fotomu</a>
           </div>
         </section>
         <section className="wrap section" id="paket">
-          <div className="eyebrow">Paket acara</div>
-          <h2>
-            Sesuaikan dengan <em>harimu.</em>
-          </h2>
+          <h2>Paket <em>photobooth.</em></h2>
           {settings === 'error' && (
             <p role="alert">
               Harga belum termuat.{' '}
@@ -379,11 +360,17 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
             {packs.map((pack, i) => (
               <article key={i}>
                 <h3>{pack.name}</h3>
-                <strong>{settings === 'ready' ? money(pack.price) : '—'}</strong>
+                {settings === 'ready' ? (
+                  <strong>{money(pack.price)}</strong>
+                ) : (
+                  <p className="priceStatus">
+                    {settings === 'pending' ? 'Memuat harga…' : 'Harga belum tersedia'}
+                  </p>
+                )}
                 <ul>
                   {pack.features.map((f) => (
                     <li key={f}>
-                      <Check size={16} />
+                      <Check size={16} aria-hidden="true" />
                       {f}
                     </li>
                   ))}
@@ -392,38 +379,37 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
                   className="btn outline"
                   href={service('booking') + '?paket=' + i}
                 >
-                  Pilih paket <ArrowUpRight />
+                  Pilih paket {pack.name}
                 </a>
               </article>
             ))}
           </div>
-          {settings === 'ready' && (
-            <div className="extras">
-              <h3>Undangan digital &amp; dokumentasi</h3>
+          <div className="extras">
+            <h3>Undangan digital &amp; dokumentasi</h3>
+            {settings === 'ready' && (
               <a
                 className="textlink"
                 href={wa(
                   'Halo Ohsnap, saya ingin konsultasi tentang undangan digital dan wedding content creator.',
                 )}
               >
-                Konsultasi WhatsApp <MessageCircle size={17} />
+                {config.whatsapp ? 'Konsultasi WhatsApp' : 'Siapkan pesan WhatsApp'}
+                <MessageCircle size={17} aria-hidden="true" />
               </a>
-            </div>
-          )}
+            )}
+          </div>
         </section>
         <section className="wrap section answers" id="faq">
           <div>
             <div className="eyebrow">FAQ</div>
-            <h2>
-              Pertanyaan <em>umum.</em>
-            </h2>
+            <h2>Seputar <em>buku tamu.</em></h2>
           </div>
           <div>
             {faqs.map(([q, a]) => (
               <details key={q}>
                 <summary>
                   {q}
-                  <Plus size={19} />
+                  <Plus size={19} aria-hidden="true" />
                 </summary>
                 <p>{a}</p>
               </details>
@@ -439,20 +425,29 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
           <a href={path('studio')}>Studio pribadi</a>
           <a href={service('login')}>Pemesan</a>
           <a href={service('admin')}>Admin</a>
-          {settings === 'ready' && <a href={wa('Halo, saya ingin bertanya tentang Ohsnap.')}>WhatsApp</a>}
+          {settings === 'ready' && (
+            config.whatsapp
+              ? <a href={wa('Halo, saya ingin bertanya tentang Ohsnap.')}>WhatsApp</a>
+              : <a href={wa('Coba buku tamu OhSnap! ' + location.origin + path())}>Bagikan via WhatsApp</a>
+          )}
         </div>
       </footer>
       {photo >= 0 && (
         <Modal label="Galeri" close={() => zoom(-1)} onKeyDown={onKeyDown}>
           <div className="photoDialog" {...swipe}>
-            <img src={photos[photo]} alt={labels[photo]} />
+            <img
+              src={photos[photo]}
+              alt={labels[photo]}
+              width={photo === 1 || photo === 6 ? 700 : 621}
+              height={photo === 1 || photo === 6 ? 524 : 621}
+            />
             <div>
               <button
                 className="iconbtn"
                 aria-label="Sebelumnya"
                 onClick={() => movePhoto(-1)}
               >
-                <ArrowLeft />
+                <ArrowLeft aria-hidden="true" />
               </button>
               <span aria-live="polite">{labels[photo]}</span>
               <button
@@ -460,7 +455,7 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
                 aria-label="Berikutnya"
                 onClick={() => movePhoto(1)}
               >
-                <ArrowRight />
+                <ArrowRight aria-hidden="true" />
               </button>
             </div>
           </div>

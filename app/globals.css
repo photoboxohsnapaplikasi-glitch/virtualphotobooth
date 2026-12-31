@@ -18,12 +18,17 @@
   font-style: italic;
   font-weight: 500;
 }
-:is(.landing, .signin, .flow) .btn, .accountLink {
+:is(.signin, .flow) .btn {
+  border-radius: 7px;
+}
+.accountLink {
   border-radius: 100px;
 }
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: var(--header);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) { scroll-behavior: smooth; }
 }
 .srOnly {
   clip-path: inset(50%);
@@ -70,7 +75,8 @@ dialog::backdrop {
 }
 .photoDialog img {
   max-height: 68dvh;
-  width: auto;
+  height: auto;
+  object-fit: contain;
 }
 .photoDialog > div {
   justify-content: space-between;

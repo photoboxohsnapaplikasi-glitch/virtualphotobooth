@@ -1,6 +1,6 @@
 import './flows.css'
 import { service, base } from './paths'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import {
   Video,
   Camera,
@@ -90,7 +90,6 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
     [text, note] = useState(''),
     [entries, save] = useState<Entry[]>([]),
     [kind, setKind] = useState<Kind>('Foto'),
-    [start, setStart] = useState(1),
     [file, setFile] = useState<Blob>(),
     [preview, show] = useState(''),
     [working, busy] = useState(false),
@@ -104,7 +103,10 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
   const [count, setCount] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const pending = useRef<AbortController | null>(null)
-  const viewer = new URLSearchParams(location.search).get('viewer') || ''
+  const query = new URLSearchParams(location.search)
+  const viewer = query.get('viewer') || ''
+  const layout = Number(query.get('layout'))
+  const start = [1, 2, 3, 4].includes(layout) ? layout : undefined
   const access = viewer ? '&viewer=' + encodeURIComponent(viewer) : ''
   const id = useRef(''),
     urls = useRef<string[]>([]),
@@ -150,11 +152,8 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
     }
   }
   useEffect(() => {
-    const q = new URLSearchParams(location.search),
-      layout = Number(q.get('layout'))
-    if ([1, 2, 3, 4].includes(layout)) setStart(layout)
     if (guest) {
-      id.current = q.get('id') || ''
+      id.current = new URLSearchParams(location.search).get('id') || ''
       refresh(true)
     } else setDate(today())
     return () => {
@@ -174,7 +173,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
       }
     }
   }, [mode, guest])
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
     title.current?.focus({ preventScroll: true })
   }, [mode])
@@ -335,11 +334,11 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
                 go('cover')
               }}
             >
-              <span className="script">Coba demo</span>
+              <span className="script">{start ? 'Demo format ' + start + ' foto' : 'Demo photobooth'}</span>
               {heading('Buku tamu kalian')}
               <p>
-                Isi nama untuk melihatnya di sampul dan bingkai. Atau langsung
-                coba dengan nama contoh.
+                Tulis nama kalian untuk melihatnya di sampul dan bingkai foto.
+                Kosongkan untuk mencoba dengan nama contoh.
               </p>
               <div className="two">
                 <label className="field">
@@ -453,7 +452,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
                     <small>
                       {
                         [
-                          '1–4 foto',
+                          start ? 'Format ' + start + ' foto' : '1–4 foto',
                           'Rekam 10 detik',
                           'Rekam 15 detik',
                           'Tulis pesan',
@@ -517,7 +516,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
               <Photo
                 gif={kind === 'GIF'}
                 album={album}
-                start={start}
+                start={start ?? 1}
                 done={ready}
               />
             ) : (
