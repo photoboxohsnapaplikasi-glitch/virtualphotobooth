@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import { base, loadConfig, server } from './paths'
+import { preload } from 'react-dom'
+import { base, coverPhoto, loadConfig, server } from './paths'
 import './globals.css'
 
 const slug = location.pathname.slice(base.length).replace(/\/$/, '')
@@ -12,7 +13,7 @@ const routes = new Map([
   ['admin', portal],
   ['dashboard', portal],
 ])
-const loadPage = routes.get(slug) ?? (() => import('./page'))
+const loadPage = routes.get(slug)
 const root = createRoot(document.getElementById('root')!)
 
 async function start() {
@@ -20,7 +21,25 @@ async function start() {
     root.render(<p className="boot" role="status">Membuka OhSnap!…</p>)
   }, 300)
   try {
-    const [{ default: Page }] = await Promise.all([loadPage(), loadConfig()])
+    const settings = loadConfig()
+    if (!loadPage) {
+      // The album preview and demo can open while the public settings load.
+      preload(coverPhoto.src, {
+        as: 'image',
+        imageSrcSet: coverPhoto.srcSet,
+        imageSizes: coverPhoto.sizes,
+        fetchPriority: 'high',
+      })
+      const { default: Home } = await import('./page')
+      clearTimeout(pending)
+      root.render(<Home settings="pending" />)
+      const ready = await settings
+      root.render(<Home settings={ready ? 'ready' : 'error'} />)
+      return
+    }
+    const [{ default: Page }, ready] = await Promise.all([loadPage(), settings])
+    // Never quote fallback prices or invite a submission if settings failed.
+    if (slug === 'booking' && !ready) throw new Error('Booking settings unavailable')
     root.render(<Page />)
   } catch {
     root.render(

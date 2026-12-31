@@ -1,6 +1,6 @@
 import { packages } from '../lib/config'
 import { base, config } from './paths'
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { X } from './icons'
 export const photos = [
   'wedding',
@@ -66,21 +66,25 @@ export function Heart({ className = '' }: { className?: string }) {
 export function Modal({
   label,
   close,
+  onKeyDown,
   children,
 }: {
   label: string
   close: () => void
+  onKeyDown?: React.KeyboardEventHandler<HTMLDialogElement>
   children: React.ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    let d = ref.current
+  useLayoutEffect(() => {
+    const d = ref.current
+    const opener = document.activeElement
     d?.showModal()
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       d?.close()
       document.body.style.overflow = prev
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
     }
   }, [])
   return (
@@ -88,6 +92,7 @@ export function Modal({
       ref={ref}
       aria-label={label}
       onCancel={close}
+      onKeyDown={onKeyDown}
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
       }}

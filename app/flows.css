@@ -71,7 +71,7 @@
   animation: fade 0.3s ease;
 }
 .panel h1 {
-  font-size: clamp(1.8rem, 3.1vw, 2.75rem);
+  font-size: clamp(2.25rem, 3.5vw, 3.15rem);
   margin: 0 0 15px;
   outline: none;
 }
@@ -258,14 +258,14 @@
 }
 .terms {
   margin: 22px 0;
-  background: var(--faint);
-  border-radius: 6px;
-  padding: 22px;
+  border-block: 1px solid var(--line);
+  padding: 22px 0;
 }
 .terms > div + div {
-  margin-top: 13px;
+  margin-top: 18px;
 }
 .terms p {
+  margin-top: 4px;
   font-size: 0.96rem;
   line-height: 1.5;
 }
@@ -860,7 +860,7 @@
     font-size: 0.97rem;
   }
   .terms {
-    padding: 15px;
+    padding: 15px 0;
   }
   .actions {
     gap: 8px;
@@ -1037,10 +1037,6 @@
 }
 .modes {
   grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-.modes button:disabled {
-  opacity: 0.55;
-  cursor: default;
 }
 @media (max-width: 850px) {
   .modes {

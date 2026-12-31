@@ -21,6 +21,16 @@ main {
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
 }
+.welcome h1, h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -.035em;
+}
+.welcome h1 em {
+  font-style: italic;
+}
+.welcome .btn, .accountLink {
+  border-radius: 100px;
+}
 .welcome {
   padding-block: clamp(36px, 4.5vw, 75px);
 }
