@@ -2,7 +2,8 @@ import express, { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { settingsSchema } from './validation'
-import { db } from './storage'
+import { db, diskSpace } from './storage'
+import { allowedOrigin } from './runtime'
 import {
   changes,
   listOrders,
@@ -21,9 +22,7 @@ portal.use((req, res, next) => {
   if (
     req.method !== 'GET' &&
     (!req.is('application/json') ||
-      (req.headers.origin &&
-        req.headers.origin !== process.env.APP_ORIGIN &&
-        new URL(req.headers.origin).host !== req.headers.host))
+      !allowedOrigin(req.headers.origin, req.headers.host))
   )
     return res.sendStatus(403)
   next()
@@ -75,6 +74,7 @@ portal.get('/dashboard', (_, res) => {
     admin: id === 'admin',
     orders: listOrders(id),
     settings: settings(),
+    freeBytes: id === 'admin' ? diskSpace() : undefined,
     destination: id === 'admin' ? destination : undefined,
   })
 })

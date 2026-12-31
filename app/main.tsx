@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { base, loadConfig } from './paths'
+import { base, loadConfig, server } from './paths'
 import './globals.css'
 
 const slug = location.pathname.slice(base.length).replace(/\/$/, '')
@@ -33,4 +33,9 @@ async function start() {
     clearTimeout(pending)
   }
 }
-void start()
+// Existing Pages links should open the same origin as the session cookies.
+if (server && (routes.has(slug) || slug === '')) {
+  location.replace(server + '/' + slug + location.search + location.hash)
+} else {
+  void start()
+}

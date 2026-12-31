@@ -2,3 +2,9 @@ node_modules/
 dist/
 data/
 .env*
+backups/
+*.sqlite*
+compose.override.yaml
+.vercel/
+supabase/.temp/
+supabase/.branches/

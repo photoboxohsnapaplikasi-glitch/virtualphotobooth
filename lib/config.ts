@@ -36,7 +36,8 @@ export const packages = [
   },
 ]
 export type Settings = z.infer<typeof settingsSchema>
-export const defaults: Settings = {
+export const defaults: Settings & { live: boolean } = {
+  live: false,
   title: 'Satu hari,',
   highlight: 'seribu cerita.',
   description:

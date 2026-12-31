@@ -40,6 +40,7 @@ type State = {
   orders: Row[]
   admin: boolean
   destination?: string
+  freeBytes?: number
   settings: Settings
 }
 type Change = (route: string, data: unknown) => Promise<void>
@@ -486,6 +487,7 @@ function Manage({ o, tab, change }: { o: Row; tab: number; change: Change }) {
           <>
             <p>
               {o.kind} · {o.place}
+              {o.live && ' · Kiriman tamu dibuka saat status Dikonfirmasi'}
             </p>
             {!offline && (
               <a className="textlink" href={'/booking?id=' + o.id}>
@@ -712,6 +714,8 @@ function Dashboard({
                     </div>
                     <p className="storage">
                       Penyimpanan kiriman baru · <b>{state.destination}</b>
+                      {state.freeBytes !== undefined && <> · Ruang tersisa {size(state.freeBytes)}</>}
+                      {!offline && <> · {config.live ? 'Mode booking langsung' : 'Simulasi'}</>}
                     </p>
                     <h2>Pesanan terbaru</h2>
                     {orders.slice(0, 5).map((r) => (
@@ -803,6 +807,7 @@ function Dashboard({
                       {o.count} kiriman ·{' '}
                       {o.privateAlbum ? 'Galeri privat' : 'Galeri terbuka'}
                     </p>
+                    {o.live && <p>Total diterima admin {money(o.paid)}. Kiriman tamu {o.status === 'Dikonfirmasi' ? 'dibuka' : 'ditutup'}.</p>}
                     <button className="btn sun" onClick={() => go(1)}>
                       <QrCode />
                       Cetak QR

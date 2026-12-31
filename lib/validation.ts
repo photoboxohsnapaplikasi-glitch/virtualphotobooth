@@ -27,7 +27,7 @@ export const formSchema = z
     colors: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).length(3),
     note: z.string().max(800),
     pack: z.number().int().min(0).max(3),
-    privateAlbum: z.boolean().default(false),
+    privateAlbum: z.boolean().default(true),
     agreement: z.literal(true),
   })
   .refine(

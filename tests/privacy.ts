@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+for (const key of Object.keys(process.env)) {
+  if (key.startsWith('IDRIVE_')) delete process.env[key]
+}
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'ohsnap-test-'))
 const { session, login, updateCustomer } = await import('../lib/accounts')
 const orders = await import('../app/api/order/route')

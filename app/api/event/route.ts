@@ -1,7 +1,7 @@
 import { owns } from '../../../lib/accounts'
-import { backupEntry, destination } from '../../../lib/backup'
+import { storeEntry, destination, type RemoteMedia } from '../../../lib/backup'
 import {
-  bucket,
+  bucket, db,
   invalid,
   json,
   valid,
@@ -9,6 +9,12 @@ import {
   asset,
   jpeg,
 } from '../../../lib/storage'
+function accepting(bookingId?: string) {
+  if (!bookingId) return true // Existing albums and simulations
+  const row = db.prepare('SELECT status FROM customers WHERE id=?').get(bookingId)
+  return row?.status === 'Dikonfirmasi'
+}
+
 export async function GET(r: Request) {
   const q = new URL(r.url).searchParams,
     id = q.get('id') || '',
@@ -18,10 +24,12 @@ export async function GET(r: Request) {
   if (file === 'cover') return asset('cover/' + id, range)
   const record = await bucket().get('events/' + id)
   if (!record) return invalid(404)
-  const { owner, viewer, ...album } = await record.json<{
+  const { owner, viewer, bookingId, ...info } = record.json<{
+    bookingId?: string
     owner?: string
     viewer?: string
   }>()
+  const album = bookingId ? { ...info, closed: !accepting(bookingId) } : info
   if (
     (owner && (!q.has('owner') || !owns(r, owner))) ||
     (viewer && q.get('viewer') !== viewer)
@@ -59,9 +67,13 @@ export async function GET(r: Request) {
 }
 export async function POST(r: Request) {
   if (!guard(r)) return invalid(403)
-  const f = await r.formData(),
-    id = String(f.get('id'))
-  if (!valid(id) || !(await bucket().head('events/' + id))) return invalid(404)
+  const f = await r.formData().catch(() => null)
+  if (!f) return invalid()
+  const id = String(f.get('id'))
+  const event = valid(id) && bucket().get('events/' + id)
+  if (!event) return invalid(404)
+  const { bookingId } = event.json<{ bookingId?: string }>()
+  if (!accepting(bookingId)) return invalid(409)
   const type = String(f.get('type')),
     author =
       String(f.get('author') || '')
@@ -118,8 +130,9 @@ export async function POST(r: Request) {
     }),
   )
   const key = String(9999999999999 - Date.now()) + '-' + crypto.randomUUID()
+  let remote: RemoteMedia | undefined
   try {
-    await backupEntry(
+    remote = await storeEntry(
       id,
       key,
       typeof src === 'string' ? new Uint8Array() : new Uint8Array(src),
@@ -129,7 +142,10 @@ export async function POST(r: Request) {
   } catch {
     return invalid(503)
   }
-  await bucket().put('entries/' + id + '/' + key, src, {
+  if (!accepting(bookingId)) return invalid(409)
+  const localKey = 'entries/' + id + '/' + key
+  if (remote) bucket().putRemote(localKey, remote, contentType, detail)
+  else bucket().put(localKey, src, {
     httpMetadata: { contentType },
     customMetadata: { detail },
   })

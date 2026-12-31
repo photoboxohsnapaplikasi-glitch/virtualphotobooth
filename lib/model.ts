@@ -11,9 +11,14 @@ export type Order = Booking & {
   time: string
   proof: boolean
   terms: string
+  live?: boolean
+  status?: string
+  paid?: number
+  history?: { recorded: string; status: string; paid: number }[]
 }
 export type Album = {
   locked?: boolean
+  closed?: boolean
   title: string
   date: string
   cover: string
