@@ -7,9 +7,9 @@
   },
   "scripts": {
     "build": "vite build",
-    "start": "tsx server.ts",
-    "dev": "vite build && tsx server.ts",
-    "test": "tsx --test tests/*.ts",
+    "start": "node --import tsx server.ts",
+    "dev": "vite build && node --import tsx server.ts",
+    "test": "node --import tsx --test tests/*.ts",
     "pages": "node scripts/pages.mjs",
     "check": "tsc --noEmit"
   },

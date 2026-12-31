@@ -1,4 +1,4 @@
-import { defaults, packages } from '../lib/config'
+import { defaults, packages, type Settings } from '../lib/config'
 export const base = import.meta.env.BASE_URL
 export const staticSite = base !== '/'
 export const server = staticSite
@@ -15,11 +15,18 @@ export const config = {
 export async function loadConfig() {
   if (staticSite) return
   try {
-    const res = await fetch('/api/portal/settings', {
-      signal: AbortSignal.timeout(3500),
-    })
-    if (!res.ok) return
-    const values = await res.json()
+    const embedded = document.getElementById('ohsnap-settings')?.textContent
+    let values: Settings
+    if (embedded) {
+      values = JSON.parse(embedded)
+    } else {
+      // Also support independently served builds with the API behind a proxy.
+      const res = await fetch('/api/portal/settings', {
+        signal: AbortSignal.timeout(3500),
+      })
+      if (!res.ok) return
+      values = await res.json()
+    }
     Object.assign(config, values, {
       whatsapp: values.whatsapp || config.whatsapp,
     })

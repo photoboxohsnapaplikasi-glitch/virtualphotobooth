@@ -32,7 +32,7 @@ export function Logo() {
     </a>
   )
 }
-export function SubHeader({ title }: { title: string }) {
+export function SubHeader({ title }: { title: React.ReactNode }) {
   return (
     <header className="subheader">
       <div className="wrap">

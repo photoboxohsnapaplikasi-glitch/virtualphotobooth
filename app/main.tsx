@@ -1,26 +1,36 @@
 import { createRoot } from 'react-dom/client'
-import Home from './page'
-import Demo from './demo/page'
-import Book from './booking/page'
-import Guest from './acara/page'
-import Portal from './portal'
 import { base, loadConfig } from './paths'
 import './globals.css'
-import './flows.css'
-import './wedding.css'
+
 const slug = location.pathname.slice(base.length).replace(/\/$/, '')
-const Page =
-  {
-    booking: Book,
-    demo: Demo,
-    acara: Guest,
-    login: Portal,
-    admin: Portal,
-    dashboard: Portal,
-  }[slug] || Home
-await loadConfig()
-createRoot(document.getElementById('root')!).render(<Page />)
-if (location.hash)
-  requestAnimationFrame(() =>
-    document.getElementById(location.hash.slice(1))?.scrollIntoView(),
-  )
+const portal = () => import('./portal')
+const routes = new Map([
+  ['booking', () => import('./booking/page')],
+  ['demo', () => import('./demo/page')],
+  ['acara', () => import('./acara/page')],
+  ['login', portal],
+  ['admin', portal],
+  ['dashboard', portal],
+])
+const loadPage = routes.get(slug) ?? (() => import('./page'))
+const root = createRoot(document.getElementById('root')!)
+
+async function start() {
+  const pending = setTimeout(() => {
+    root.render(<p className="boot" role="status">Membuka OhSnap!…</p>)
+  }, 300)
+  try {
+    const [{ default: Page }] = await Promise.all([loadPage(), loadConfig()])
+    root.render(<Page />)
+  } catch {
+    root.render(
+      <main className="boot" role="alert">
+        <p>Halaman belum termuat. Periksa koneksimu lalu coba lagi.</p>
+        <button className="btn sun" onClick={() => location.reload()}>Muat ulang</button>
+      </main>,
+    )
+  } finally {
+    clearTimeout(pending)
+  }
+}
+void start()

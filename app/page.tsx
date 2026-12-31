@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import './wedding.css'
+import { useState, useEffect, useRef } from 'react'
 import {
   ArrowUpRight,
   ArrowRight,
@@ -40,6 +41,24 @@ const features = [
   [BookOpen, 'Album digital', 'Foto dan pesan tamu'],
 ] as const
 
+const smallPhoto = (src: string) => src.replace('/photos/', '/photos/preview/')
+
+// Load gallery originals near the viewport, even on browsers whose built-in
+// lazy-loading threshold spans several phone screens.
+function useGalleryVisibility() {
+  const [visible, reveal] = useState(!('IntersectionObserver' in window))
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (visible || !ref.current) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) reveal(true)
+    }, { rootMargin: '360px' })
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [visible])
+  return { ref, visible }
+}
+
 function PhotoStrip() {
   const [index, select] = useState(0)
   const selected = slides[index]
@@ -63,6 +82,8 @@ function PhotoStrip() {
           key={selected.src}
           fetchPriority="high"
           src={selected.src}
+          srcSet={index === 0 ? base + 'photos/preview/cover.webp 768w, ' + selected.src + ' 1448w' : undefined}
+          sizes="(max-width: 780px) 76vw, (max-width: 1520px) 40vw, 620px"
           alt={selected.alt}
         />
         <div className="filmstrip">
@@ -72,7 +93,7 @@ function PhotoStrip() {
               aria-label={'Tampilkan foto ' + frame.alt}
               onClick={() => select(slides.indexOf(frame))}
             >
-              <img src={frame.src} alt="" />
+              <img src={smallPhoto(frame.src)} decoding="async" alt="" />
             </button>
           ))}
         </div>
@@ -122,6 +143,7 @@ const faqs = [
   ],
 ]
 export default function Home() {
+  const gallery = useGalleryVisibility()
   const [menu, toggle] = useState(false),
     [photo, zoom] = useState(-1),
     [current, setCurrent] = useState('beranda')
@@ -143,12 +165,27 @@ export default function Home() {
           .at(-1)?.[1] || 'beranda',
       )
     }
-    window.addEventListener('scroll', update)
+    let frame = 0
+    const schedule = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        update()
+      })
+    }
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
     update()
-    return () => window.removeEventListener('scroll', update)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
   }, [])
   return (
     <div className="landing" id="beranda">
+      <a className="skip" href="#isi">Lewati navigasi</a>
       <header
         className="siteHead"
         onBlur={(e) => {
@@ -196,7 +233,7 @@ export default function Home() {
           </a>
         </div>
       </header>
-      <main onClick={() => toggle(false)}>
+      <main id="isi" tabIndex={-1} onClick={() => toggle(false)}>
         <section className="wrap welcome">
           <div className="welcomeCopy">
             <div className="eyebrow">Virtual Photobooth</div>
@@ -230,7 +267,7 @@ export default function Home() {
           </div>
         </div>
         <section id="cara-kerja" className="wrap section introGuide">
-          <img src={photos[5]} loading="lazy" alt={labels[5]} />
+          <img src={photos[5]} decoding="async" loading="lazy" alt={labels[5]} />
           <div>
             <div className="eyebrow">Cara kerja</div>
             <h2>
@@ -269,10 +306,12 @@ export default function Home() {
             <h2>
               Cerita di setiap <em>bingkai.</em>
             </h2>
-            <div className="gallery">
+            <div className="gallery" ref={gallery.ref}>
               {[1, 2, 3, 4].map((i) => (
                 <button key={i} onClick={() => zoom(i)} aria-label={labels[i]}>
-                  <img loading="lazy" src={photos[i]} alt={labels[i]} />
+                  {gallery.visible && (
+                    <img decoding="async" src={photos[i]} alt={labels[i]} />
+                  )}
                 </button>
               ))}
             </div>

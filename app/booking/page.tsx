@@ -1,5 +1,6 @@
+import '../flows.css'
 import { base, config, offline, service } from '../paths'
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useMemo } from 'react'
 import {
   Camera,
   Upload,
@@ -23,6 +24,12 @@ import { caption, today, type Booking, type Order } from '../../lib/model'
 import { shrink } from '../files'
 import Cover from '../cover'
 import qrcode from '../../lib/qr.mjs'
+const autofill: Partial<Record<keyof Booking, string>> = {
+  name: 'name',
+  email: 'email',
+  phone: 'tel',
+  address: 'street-address',
+}
 const initial: Booking = {
   kind: 'Pernikahan',
   name: '',
@@ -67,11 +74,13 @@ function OrderPage({ record }: { record: Order }) {
     [file, setFile] = useState<File>(),
     [copied, setCopied] = useState(false)
   const eventUrl = location.origin + '/acara?id=' + record.event
-  const code = qrcode(0, 'M')
-  code.addData(eventUrl)
-  code.make()
-  const data = code.createDataURL(7, 28),
-    pack = packs[record.pack],
+  const data = useMemo(() => {
+    const code = qrcode(0, 'M')
+    code.addData(eventUrl)
+    code.make()
+    return code.createDataURL(7, 28)
+  }, [eventUrl])
+  const pack = packs[record.pack],
     names = caption(record.nick, record.otherNick)
   async function upload() {
     if (!file) return
@@ -298,6 +307,10 @@ export default function Book() {
         .finally(() => loading(false))
     }
   }, [])
+  useEffect(() => {
+    if (!preview) return
+    return () => URL.revokeObjectURL(preview)
+  }, [preview])
   function update(v: Partial<Booking>) {
     set((a) => ({ ...a, ...v }))
     verify(false)
@@ -321,6 +334,8 @@ export default function Book() {
     <label className="field">
       {label}
       <input
+        name={k}
+        autoComplete={autofill[k] || 'off'}
         value={String(b[k])}
         required
         type={type}
@@ -350,7 +365,6 @@ export default function Book() {
     err('')
     try {
       const data = await shrink(file)
-      if (preview) URL.revokeObjectURL(preview)
       setCover(data)
       setPreview(URL.createObjectURL(data))
       verify(false)
@@ -392,6 +406,9 @@ export default function Book() {
         )
       const result = (await res.json()) as Order
       save(result)
+      setCover(undefined)
+      setPreview('')
+      setPassword('')
       history.replaceState(null, '', '/booking?id=' + result.id)
       try {
         localStorage.setItem('ohsnap-last', result.id)
@@ -670,20 +687,31 @@ export default function Book() {
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
-                          onChange={(e) => pick(e.target.files?.[0])}
+                          disabled={busy}
+                          onChange={(e) => {
+                            pick(e.target.files?.[0])
+                            e.target.value = ''
+                          }}
                         />
                       </label>
                       <small>JPG, PNG, atau WebP hingga 10 MB.</small>
                       <button
                         type="button"
                         className="textlink"
+                        disabled={busy}
                         onClick={async () => {
-                          const r = await fetch(photos[0])
-                          pick(
-                            new File([await r.blob()], 'contoh.webp', {
+                          loading(true)
+                          try {
+                            const r = await fetch(photos[0])
+                            if (!r.ok) throw Error()
+                            await pick(new File([await r.blob()], 'contoh.webp', {
                               type: 'image/webp',
-                            }),
-                          )
+                            }))
+                          } catch {
+                            err('Foto contoh belum termuat. Periksa koneksi atau pilih foto lain.')
+                          } finally {
+                            loading(false)
+                          }
                         }}
                       >
                         Pakai foto contoh
@@ -741,6 +769,7 @@ export default function Book() {
                     Kata sandi dashboard pemesan
                     <input
                       type="password"
+                      name="password"
                       autoComplete="new-password"
                       required
                       minLength={10}

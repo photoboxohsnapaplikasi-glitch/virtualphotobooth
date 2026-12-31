@@ -14,19 +14,29 @@ export function Recorder({
     view = useRef<HTMLVideoElement>(null),
     clock = useRef<number>(0),
     files = useRef<HTMLInputElement>(null),
+    request = useRef(0),
     alive = useRef(true)
   const [error, err] = useState(''),
     [seconds, tick] = useState(0),
     [state, change] = useState('off')
   const max = video ? 10 : 15
   function stop() {
+    request.current++
     clearInterval(clock.current)
     if (rec.current?.state === 'recording') rec.current.stop()
     stream.current?.getTracks().forEach((t) => t.stop())
+    if (view.current) view.current.srcObject = null
+    stream.current = null
   }
   useEffect(() => {
     alive.current = true
+    function leave() {
+      stop()
+      change('off')
+    }
+    window.addEventListener('pagehide', leave)
     return () => {
+      window.removeEventListener('pagehide', leave)
       alive.current = false
       stop()
     }
@@ -46,12 +56,14 @@ export function Recorder({
           (video ? 'MP4 atau WebM' : 'MP3, WAV, M4A, OGG atau WebM') +
           ' maksimal 12 MB.',
       )
+      stop()
       change('off')
       return
     }
     done(b)
   }
   async function open() {
+    const token = ++request.current
     err('')
     change('loading')
     try {
@@ -66,7 +78,7 @@ export function Recorder({
           : false,
         audio: true,
       })
-      if (!alive.current) {
+      if (!alive.current || token !== request.current) {
         s.getTracks().forEach((t) => t.stop())
         return
       }
@@ -74,6 +86,8 @@ export function Recorder({
       if (view.current) view.current.srcObject = s
       change('ready')
     } catch {
+      if (token !== request.current) return
+      stop()
       change('off')
       err('Akses perangkat belum tersedia. Periksa izin browser dan coba lagi.')
     }
@@ -87,6 +101,9 @@ export function Recorder({
       rec.current = r
       r.ondataavailable = (e) => parts.push(e.data)
       r.onstop = () => {
+        if (rec.current !== r) return
+        rec.current = null
+        stop()
         if (alive.current)
           receive(new Blob(parts, { type: r.mimeType || parts[0]?.type }))
       }
@@ -153,6 +170,7 @@ export function Recorder({
         )}
         {!demo && state !== 'rec' && (
           <button
+            disabled={state === 'loading'}
             className="btn outline"
             onClick={() => files.current?.click()}
           >

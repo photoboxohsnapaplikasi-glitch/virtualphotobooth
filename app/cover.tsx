@@ -1,6 +1,6 @@
 import { niceDate } from './shared'
 import { ink } from './files'
-import { Album } from '../lib/model'
+import type { Album } from '../lib/model'
 export default function Cover({ album }: { album: Album }) {
   return (
     <div
@@ -14,7 +14,12 @@ export default function Cover({ album }: { album: Album }) {
       <div className="ribbon" style={{ backgroundColor: album.colors[1] }} />
       <span className="bookLabel">Buku Tamu</span>
       <div className="coverPic">
-        <img src={album.cover} alt="Sampul album" />
+        <img
+          src={album.cover.endsWith('/photos/ceremony.webp')
+            ? album.cover.replace('/photos/ceremony.webp', '/photos/preview/cover.webp')
+            : album.cover}
+          alt="Sampul album"
+        />
       </div>
       <h2>{album.title}</h2>
       <b>{niceDate(album.date) || 'Hari spesial kita'}</b>

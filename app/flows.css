@@ -553,13 +553,12 @@
   margin: 0;
 }
 .studio {
+  scroll-margin-top: 12px;
   align-items: center;
   gap: 32px;
   grid-template-columns: 0.95fr 1.05fr;
 }
-.settings fieldset:first-child {
-  margin: 0;
-}
+.settings { min-width: 0; }
 .settings legend {
   font-size: 1rem;
 }
@@ -628,7 +627,7 @@
 .capture {
   display: grid;
   gap: 12px;
-  margin-top: 26px;
+  margin-bottom: 22px;
 }
 .capture .choices {
   margin: 0;
@@ -1082,4 +1081,15 @@
 }
 .menuPanel {
   max-width: 940px;
+}
+
+@media screen {
+  .memory, .entries > article {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 320px;
+  }
+}
+@media (max-width: 730px) {
+  .studio .settings { padding-bottom: env(safe-area-inset-bottom); }
+  .progress { scroll-margin-top: 12px; }
 }

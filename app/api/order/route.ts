@@ -18,7 +18,8 @@ import {
   jpeg,
   asset,
 } from '../../../lib/storage'
-import { formSchema, caption, type Order } from '../../../lib/model'
+import { formSchema } from '../../../lib/validation'
+import { caption, type Order } from '../../../lib/model'
 export async function POST(r: Request) {
   if (!guard(r)) return invalid(403)
   try {

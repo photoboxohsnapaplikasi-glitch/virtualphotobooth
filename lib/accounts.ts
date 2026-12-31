@@ -1,7 +1,8 @@
 import { db } from './storage'
 import { randomBytes, createHash, timingSafeEqual, scrypt } from 'node:crypto'
 import { promisify } from 'node:util'
-import { defaults, settingsSchema } from './config'
+import { defaults } from './config'
+import { settingsSchema } from './validation'
 import type { Order } from './model'
 import { z } from 'zod'
 

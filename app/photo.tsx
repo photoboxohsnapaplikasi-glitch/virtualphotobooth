@@ -1,3 +1,4 @@
+import './stamp.css'
 import { useEffect, useState, useRef } from 'react'
 import {
   Camera,
@@ -56,7 +57,10 @@ function layout(n: number) {
 // Keep the studio preview and exported JPEG on the same pixel grid.
 async function makeStamp(album: Album, color: string, count: number) {
   const { w, footer, pad } = layout(count)
-  await document.fonts.load('500 36px Wedding')
+  await Promise.allSettled([
+    document.fonts.load('italic 500 36px Wedding'),
+    document.fonts.load('500 26px DM'),
+  ])
   const stamp = document.createElement('canvas')
   stamp.width = w
   stamp.height = footer
@@ -194,8 +198,10 @@ export function Photo({
     [busy, setBusy] = useState(false),
     [timer, wait] = useState(0),
     [delay, setDelay] = useState(false)
-  const live = useRef<HTMLVideoElement>(null),
+  const studio = useRef<HTMLDivElement>(null),
+    live = useRef<HTMLVideoElement>(null),
     stream = useRef<MediaStream | null>(null),
+    request = useRef(0),
     timeout = useRef<number>(0),
     files = useRef<HTMLInputElement>(null),
     alive = useRef(true),
@@ -204,6 +210,7 @@ export function Photo({
   const filled = pics.length === count,
     { pw, ph, gap, pad, w } = layout(count)
   function stop() {
+    request.current++
     stream.current?.getTracks().forEach((t) => t.stop())
     stream.current = null
     setCam(false)
@@ -218,10 +225,27 @@ export function Photo({
     }
   }, [])
   useEffect(() => {
-    if (cam && live.current) live.current.srcObject = stream.current
+    if (cam && live.current) {
+      live.current.srcObject = stream.current
+      if (window.matchMedia('(max-width: 730px)').matches)
+        studio.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
   }, [cam, face])
+  useEffect(() => {
+    // Drop discarded captures as soon as the user retakes or shortens a strip.
+    urls.current = urls.current.filter((url) => {
+      if (pics.includes(url)) return true
+      URL.revokeObjectURL(url)
+      return false
+    })
+  }, [pics])
+  useEffect(() => {
+    window.addEventListener('pagehide', stop)
+    return () => window.removeEventListener('pagehide', stop)
+  }, [])
   async function enable(mode: string) {
     stop()
+    const token = request.current
     setBusy(true)
     err('')
     setFace(mode)
@@ -234,11 +258,17 @@ export function Photo({
         },
         audio: false,
       })
-      if (!alive.current) {
+      if (!alive.current || token !== request.current) {
         s.getTracks().forEach((t) => t.stop())
         return
       }
       stream.current = s
+      s.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (alive.current && stream.current === s) {
+          stop()
+          err('Kamera terputus. Aktifkan lagi atau unggah foto.')
+        }
+      })
       setCam(true)
     } catch {
       err(
@@ -264,10 +294,14 @@ export function Photo({
       for (let i = 3; i > 0; i--) {
         wait(i)
         await new Promise((r) => {
-          timeout.current = window.setTimeout(r, 850)
+          timeout.current = window.setTimeout(r, 1000)
         })
       }
     wait(0)
+    if (!alive.current || !stream.current || !v.videoWidth) {
+      setBusy(false)
+      return
+    }
     try {
       const c = document.createElement('canvas')
       c.width = v.videoWidth
@@ -278,7 +312,9 @@ export function Photo({
         g.scale(-1, 1)
       }
       g.drawImage(v, 0, 0)
-      const src = URL.createObjectURL(await blob(c))
+      const capture = await blob(c)
+      if (!alive.current) return
+      const src = URL.createObjectURL(capture)
       urls.current.push(src)
       add(src)
     } catch {
@@ -292,12 +328,13 @@ export function Photo({
     setBusy(true)
     err('')
     try {
-      const items: string[] = []
+      const resized: Blob[] = []
       for (const f of Array.from(raw).slice(0, count - pics.length)) {
-        const url = URL.createObjectURL(await shrink(f))
-        urls.current.push(url)
-        items.push(url)
+        resized.push(await shrink(f))
+        if (!alive.current) return
       }
+      const items = resized.map((file) => URL.createObjectURL(file))
+      urls.current.push(...items)
       setPics([...pics, ...items])
       if (pics.length + items.length >= count) stop()
     } catch (e) {
@@ -310,14 +347,13 @@ export function Photo({
   async function finish() {
     setBusy(true)
     try {
-      done(
-        await (gif ? makeGif : printPhoto)(
-          pics,
-          album,
-          choices[frame],
-          filters[filter][1],
-        ),
+      const output = await (gif ? makeGif : printPhoto)(
+        pics,
+        album,
+        choices[frame],
+        filters[filter][1],
       )
+      if (alive.current) done(output)
     } catch {
       err('Foto belum berhasil dibuat. Coba ganti foto.')
     } finally {
@@ -325,7 +361,7 @@ export function Photo({
     }
   }
   return (
-    <div className="studio">
+    <div className="studio" ref={studio}>
       <div className="studioLeft">
         <div
           className={'photoprint grid' + count}
@@ -377,65 +413,10 @@ export function Photo({
         </div>
       </div>
       <div className="settings">
-        {gif ? (
-          <h3>GIF · Ambil tiga pose</h3>
-        ) : (
-          <fieldset>
-            <legend>Jumlah foto</legend>
-            <div className="choices">
-              {[1, 2, 3, 4].map((n) => (
-                <button
-                  disabled={busy}
-                  key={n}
-                  aria-pressed={n === count}
-                  onClick={() => {
-                    setCount(n)
-                    setPics(pics.slice(0, n))
-                    if (pics.length >= n) stop()
-                  }}
-                >
-                  {n} foto
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        )}
-        <fieldset>
-          <legend>Warna bingkai</legend>
-          <div className="choices swatches">
-            {choices.map((c, i) => (
-              <button
-                key={i}
-                aria-label={
-                  ['Tema acara', 'Putih', 'Espresso', 'Fuchsia', 'Pink muda'][i]
-                }
-                aria-pressed={i === frame}
-                onClick={() => setFrame(i)}
-                style={{ background: c, color: ink(c) }}
-              >
-                {i === frame && <Check size={19} />}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>Filter</legend>
-          <div className="choices">
-            {filters.map(([f], i) => (
-              <button
-                key={i}
-                aria-pressed={i === filter}
-                onClick={() => select(i)}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-        </fieldset>
         <div className="capture">
           {filled ? (
             <button className="btn sun" disabled={busy} onClick={finish}>
-              {gif ? 'Buat GIF' : 'Cetak Foto'}
+              {busy ? 'Memproses…' : gif ? 'Buat GIF' : 'Cetak Foto'}
             </button>
           ) : (
             <>
@@ -525,6 +506,63 @@ export function Photo({
             )}
           </div>
         </div>
+        {gif ? (
+          <h3>GIF · Ambil tiga pose</h3>
+        ) : (
+          <fieldset>
+            <legend>Jumlah foto</legend>
+            <div className="choices">
+              {[1, 2, 3, 4].map((n) => (
+                <button
+                  disabled={busy}
+                  key={n}
+                  aria-pressed={n === count}
+                  onClick={() => {
+                    setCount(n)
+                    setPics(pics.slice(0, n))
+                    if (pics.length >= n) stop()
+                  }}
+                >
+                  {n} foto
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        <fieldset>
+          <legend>Warna bingkai</legend>
+          <div className="choices swatches">
+            {choices.map((c, i) => (
+              <button
+                key={i}
+                aria-label={
+                  ['Tema acara', 'Putih', 'Espresso', 'Fuchsia', 'Pink muda'][i]
+                }
+                disabled={busy}
+                aria-pressed={i === frame}
+                onClick={() => setFrame(i)}
+                style={{ background: c, color: ink(c) }}
+              >
+                {i === frame && <Check size={19} />}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Filter</legend>
+          <div className="choices">
+            {filters.map(([f], i) => (
+              <button
+                key={i}
+                disabled={busy}
+                aria-pressed={i === filter}
+                onClick={() => select(i)}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </fieldset>
       </div>
     </div>
   )
