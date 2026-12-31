@@ -14,7 +14,8 @@ export async function GET(r: Request) {
     id = q.get('id') || '',
     file = q.get('file') || ''
   if (!valid(id)) return invalid()
-  if (file === 'cover') return asset('cover/' + id)
+  const range = r.headers.has('if-range') ? null : r.headers.get('range')
+  if (file === 'cover') return asset('cover/' + id, range)
   const record = await bucket().get('events/' + id)
   if (!record) return invalid(404)
   const { owner, viewer, ...album } = await record.json<{
@@ -30,9 +31,11 @@ export async function GET(r: Request) {
       : json({ album: { ...album, locked: true }, entries: [] })
   if (file)
     return /^\d{13}-[a-f0-9-]{36}$/.test(file)
-      ? asset('entries/' + id + '/' + file)
+      ? asset('entries/' + id + '/' + file, range)
       : invalid()
   const prefix = 'entries/' + id + '/'
+  if (q.get('summary') === '1')
+    return json({ album, count: bucket().count(prefix) })
   const entries: import('../../../lib/model').Entry[] = []
   for (const obj of bucket().list({ prefix })) {
     const key = obj.key.slice(prefix.length),

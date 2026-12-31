@@ -1,5 +1,6 @@
+import './flows.css'
 import { example, exampleEntries } from './preview'
-import { useState, useEffect, type FormEvent } from 'react'
+import { useState, useEffect, useMemo, type FormEvent } from 'react'
 import {
   BookHeart,
   CalendarDays,
@@ -119,7 +120,7 @@ function Login({
   }
   return (
     <main className="signin">
-      <img src={base + 'photos/ceremony.webp'} alt="" />
+      <span className="signinPhoto" aria-hidden="true" />
       <div>
         <Logo />
         <form onSubmit={submit} className="portalForm">
@@ -209,11 +210,13 @@ function Login({
 }
 function PrintCard({ o }: { o: Row }) {
   const [copied, copy] = useState(false)
-  const link = eventUrl(o),
-    qr = qrcode(0, 'M')
-  qr.addData(link)
-  qr.make()
-  const src = qr.createDataURL(10, 40)
+  const link = eventUrl(o)
+  const src = useMemo(() => {
+    const qr = qrcode(0, 'M')
+    qr.addData(link)
+    qr.make()
+    return qr.createDataURL(10, 40)
+  }, [link])
   return (
     <div className="qrPanel">
       <div className="invitation">
@@ -287,9 +290,10 @@ function Collection({ o, messages = false }: { o: Row; messages?: boolean }) {
       })
     return () => controller.abort()
   }, [o.event, version])
-  const shown = items?.filter((e) =>
-    messages ? e.note : filter === 'Semua' || e.type === filter,
-  )
+  const shown = useMemo(() => {
+    if (messages) return items?.filter((e) => e.note)
+    return filter === 'Semua' ? items : items?.filter((e) => e.type === filter)
+  }, [items, filter, messages])
   return (
     <div>
       <div className="filters">
@@ -326,9 +330,9 @@ function Collection({ o, messages = false }: { o: Row; messages?: boolean }) {
               {!messages &&
                 e.src &&
                 (e.type === 'Video' ? (
-                  <video controls playsInline preload="metadata" src={e.src} />
+                  <video controls playsInline preload="none" aria-label={e.type + ' dari ' + e.author} src={e.src} />
                 ) : e.type === 'Suara' ? (
-                  <audio controls preload="metadata" src={e.src} />
+                  <audio controls preload="none" aria-label={e.type + ' dari ' + e.author} src={e.src} />
                 ) : (
                   <button onClick={() => open(e)}>
                     <img
@@ -599,15 +603,24 @@ function Dashboard({
     [message, notify] = useState(''),
     [busy, wait] = useState(false)
   const menu = admin ? adminMenu : customerMenu
-  const o = orders[0],
-    list = orders.filter((o) =>
-      [o.name, o.code, o.email, o.nick, o.otherNick]
+  const o = orders[0]
+  const list = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    if (!term) return orders
+    return orders.filter((row) =>
+      [row.name, row.code, row.email, row.nick, row.otherNick]
         .join(' ')
         .toLowerCase()
-        .includes(search.toLowerCase()),
+        .includes(term),
     )
-  const selected = orders.find((o) => o.id === event) || list[0]
-  const total = orders.reduce((a, o) => a + o.paid, 0)
+  }, [orders, search])
+  const selected = (event && list.find((row) => row.id === event)) || list[0]
+  const total = useMemo(() => orders.reduce((sum, row) => sum + row.paid, 0), [orders])
+  useEffect(() => {
+    const active = document.querySelector<HTMLElement>('.desk aside [aria-current]')
+    if (active && window.matchMedia('(max-width: 800px)').matches)
+      active.parentElement?.scrollTo({ left: active.offsetLeft - 16 })
+  }, [tab])
   function go(t: number) {
     setTab(t)
     query('')
@@ -645,7 +658,7 @@ function Dashboard({
         </div>
       </header>
       <div className="wrap desk">
-        <aside>
+        <aside aria-label="Menu dashboard">
           {menu.map(([s, I], i) => (
             <button
               key={s}
@@ -755,12 +768,12 @@ function Dashboard({
                               </option>
                             ))}
                           </select>
-                          <Manage o={selected} change={change} tab={tab} />
+                          <Manage key={selected.id} o={selected} change={change} tab={tab} />
                           <Collection key={selected.id} o={selected} />
                         </>
                       ) : (
                         list.map((r) => (
-                          <Manage key={r.id} tab={tab} o={r} change={change} />
+                          <Manage key={tab + r.id} tab={tab} o={r} change={change} />
                         ))
                       )}
                     </>

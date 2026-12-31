@@ -27,13 +27,12 @@ export function Logo() {
       href={base}
       aria-label="VIRTUAL PHOTOBOOTH BY OHSNAP Beranda"
     >
-      <span className="wordmark">
-        Oh<span>Snap!</span>
-      </span>
+      <img src={base + 'mark.svg'} alt="" width="36" height="36" />
+      <span className="wordmark">OhSnap!</span>
     </a>
   )
 }
-export function SubHeader({ title }: { title: string }) {
+export function SubHeader({ title }: { title: React.ReactNode }) {
   return (
     <header className="subheader">
       <div className="wrap">

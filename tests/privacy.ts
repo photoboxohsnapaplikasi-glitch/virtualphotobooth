@@ -78,6 +78,12 @@ test('Private album accepts posts but only the viewer can list and read media', 
       .status,
     403,
   )
+  const summary = await (await events.GET(request(url + '&summary=1'))).json()
+  assert.equal(summary.album.locked, true)
+  assert.equal(summary.count, undefined)
+  const ranged = request(url + '&owner=1&file=' + key, undefined, other)
+  ranged.headers.set('range', 'bytes=0-1')
+  assert.equal((await events.GET(ranged)).status, 403)
   const owner = await (
     await events.GET(request(url + '&owner=1', undefined, cookie))
   ).json()

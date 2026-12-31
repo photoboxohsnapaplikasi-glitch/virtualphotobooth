@@ -1,4 +1,5 @@
-import { z } from 'zod'
+import type { z } from 'zod'
+import type { settingsSchema } from './validation'
 
 export const packages = [
   {
@@ -34,14 +35,6 @@ export const packages = [
     ],
   },
 ]
-export const settingsSchema = z.object({
-  title: z.string().trim().min(1).max(24),
-  highlight: z.string().trim().min(1).max(28),
-  description: z.string().trim().min(1).max(180),
-  whatsapp: z.string().regex(/^(62\d{8,14})?$/),
-  prices: z.array(z.number().int().positive().max(1000000000)).length(4),
-  booking: z.boolean(),
-})
 export type Settings = z.infer<typeof settingsSchema>
 export const defaults: Settings = {
   title: 'Satu hari,',

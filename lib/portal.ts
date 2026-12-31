@@ -1,7 +1,7 @@
 import express, { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import { settingsSchema } from './config'
+import { settingsSchema } from './validation'
 import { db } from './storage'
 import {
   changes,

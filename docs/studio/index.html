@@ -4,6 +4,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Virtual Photobooth by Ohsnap</title>
   <link rel="icon" href="/virtualphotobooth/docs/mark.svg" />
+  <link rel="stylesheet" href="/virtualphotobooth/docs/brand.css" />
   <link rel="stylesheet" href="style.css" />
   <script defer src="app.js"></script>
   <body>
@@ -12,65 +13,53 @@
         <path d="M3 6h4l2-3h6l2 3h4q2 0 2 2v11q0 2-2 2H3q-2 0-2-2V8q0-2 2-2Z" />
         <circle cx="12" cy="13" r="4" />
       </symbol>
-      <symbol id="star" viewBox="0 0 60 70">
-        <path d="M28 3Q26 30 4 35Q28 36 30 67Q33 38 56 34Q34 31 28 3Z" />
-      </symbol>
-      <symbol id="love" viewBox="0 0 80 75">
-        <path d="M38 67C26 58 -8 28 9 13Q23 1 38 28C58 -17 104 13 38 67Z" />
-      </symbol>
     </svg>
-    <header>
-      <a class="logo" href="/virtualphotobooth/docs/"><span>OH</span> SNAP!</a>
-      <nav>
-        <a href="#home">Beranda</a><a href="#booth">Booth</a
-        ><a href="#memory">Galeri</a><a href="#booking">Booking</a>
-      </nav>
-      <button
-        class="help secondary"
-        onclick="document.querySelector('dialog').showModal()"
-      >
-        <svg viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.1" /></svg
-        >Cara Pakai
-      </button>
-    </header>
-    <main>
-      <section id="home">
-        <div class="stage">
-          <div class="paper left" aria-hidden="true">
-            <i></i><i></i><i></i><span>besties forever ♡</span>
-          </div>
-          <div class="paper right" aria-hidden="true">
-            <i></i><i></i><i></i><span>you & me ♡</span>
-          </div>
-          <svg class="spark one"><use href="#star" /></svg>
-          <svg class="spark two"><use href="#star" /></svg>
-          <svg class="spark three"><use href="#star" /></svg>
-          <svg class="spark four"><use href="#star" /></svg>
-          <svg class="heart"><use href="#love" /></svg>
-          <svg class="rays" viewBox="0 0 60 65">
-            <path d="M4 29 12 5M21 37 44 16M30 52 56 48" />
+    <header class="siteHead">
+      <div class="wrap">
+        <a class="logo" href="/virtualphotobooth/docs/" aria-label="OhSnap! Beranda">
+          <img src="/virtualphotobooth/docs/mark.svg" alt="" width="36" height="36" />
+          <span class="wordmark">OhSnap!</span>
+        </a>
+        <nav aria-label="Studio pribadi">
+          <a href="#home">Beranda</a>
+          <a href="#booth">Booth</a>
+          <a href="#memory">Galeri</a>
+          <a href="#booking">Booking</a>
+        </nav>
+        <button
+          class="accountLink"
+          onclick="document.querySelector('dialog').showModal()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.1" />
           </svg>
-          <div class="intro">
-            <img src="/virtualphotobooth/docs/kitty.webp" width="100" alt="" />
-            <h1>Virtual<br />Photobooth</h1>
-            <div class="signature">
-              by Ohsnap<svg viewBox="0 0 185 14">
-                <path d="M3 11Q86 -2 181 8" />
-              </svg>
-            </div>
-            <p>Abadikan momen seru bareng orang tersayang.</p>
-            <div class="go">
-              <a class="btn" href="#booth"
-                ><svg><use href="#cam" /></svg>Mulai Foto</a
-              >
-              <svg class="arrow" viewBox="0 0 94 62">
-                <path
-                  d="M90 5C83 53 21 40 47 18C68 1 75 56 6 49M17 36 4 49 21 59"
-                />
-              </svg>
-            </div>
+          Cara Pakai
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="home" class="welcome">
+        <div class="welcomeCopy">
+          <div class="eyebrow">Studio pribadi</div>
+          <h1>Virtual <em>Photobooth</em></h1>
+          <p>
+            Ambil foto bersama atau pilih dari galeri. Susun hingga empat foto
+            dalam satu strip dan tambahkan pesanmu.
+          </p>
+          <div class="cta">
+            <a class="btn sun" href="#booth">
+              <svg aria-hidden="true"><use href="#cam" /></svg>Mulai Foto
+            </a>
+            <a class="btn outline" href="#memory">Lihat Galeri</a>
+          </div>
+        </div>
+        <div class="portrait">
+          <img class="primary" fetchpriority="high" src="/virtualphotobooth/docs/photos/wedding.webp" alt="Pasangan berpose di pesta kebun" />
+          <div class="filmstrip" aria-hidden="true">
+            <img src="/virtualphotobooth/docs/photos/preview/friends0.webp" alt="" />
+            <img src="/virtualphotobooth/docs/photos/preview/gallery1.webp" alt="" />
+            <img src="/virtualphotobooth/docs/photos/preview/friends1.webp" alt="" />
           </div>
         </div>
       </section>
@@ -85,17 +74,17 @@
             </div>
             <p id="status" role="status">Aktifkan kamera atau unggah foto.</p>
             <div class="actions">
-              <button id="start">Aktifkan kamera</button
-              ><button id="stop" hidden>Matikan kamera</button
-              ><button id="shoot" hidden>Ambil foto</button
-              ><button class="secondary" id="pick">Unggah foto</button
+              <button class="btn sun" id="start">Aktifkan kamera</button
+              ><button class="btn sun" id="stop" hidden>Matikan kamera</button
+              ><button class="btn sun" id="shoot" hidden>Ambil foto</button
+              ><button class="btn outline" id="pick">Unggah foto</button
               ><input
                 hidden
                 id="upload"
                 type="file"
                 accept="image/*"
                 multiple
-              /><button class="secondary" id="reset">Foto ulang</button>
+              /><button class="btn outline" id="reset">Foto ulang</button>
             </div>
           </div>
           <div>
@@ -117,9 +106,10 @@
             >
             <label
               >Frame<select id="frame">
+                <option value="#ffffff">Classic white</option>
+                <option value="#fceaf3">Oh Snap Pink</option>
                 <option value="#ffc3e3">Bubblegum</option>
                 <option value="#19449a">Blue crush</option>
-                <option value="#ffffff">Classic white</option>
               </select></label
             >
             <label
@@ -136,8 +126,8 @@
               aria-label="Pratinjau strip foto"
             ></canvas>
             <div class="actions">
-              <button id="download">Unduh foto</button
-              ><button class="secondary" id="save">Simpan ke galeri</button>
+              <button class="btn sun" id="download">Unduh foto</button
+              ><button class="btn outline" id="save">Simpan ke galeri</button>
             </div>
             <p id="saved" role="status"></p>
           </div>
@@ -147,7 +137,7 @@
         <h2>Galeri kenangan</h2>
         <p>Maksimal 8 strip terbaru tersimpan di browser ini.</p>
         <div id="gallery" class="actions"></div>
-        <button class="secondary" id="clear">Hapus galeri lokal</button>
+        <button class="btn outline" id="clear">Hapus galeri lokal</button>
       </section>
       <section hidden id="booking">
         <h2>Booking acara</h2>
@@ -162,7 +152,7 @@
               <option>Custom Event</option>
             </select></label
           ><label>Tema acara<input name="tema" /></label>
-          <button>Unduh permintaan booking</button>
+          <button class="btn sun">Unduh permintaan booking</button>
           <p>
             Formulir ini hanya menghasilkan file JSON. Permintaan belum terkirim
             ke admin dan belum ada pembayaran.
@@ -171,10 +161,13 @@
       </section>
     </main>
     <footer>
-      Made with <svg><use href="#love" /></svg> by Ohsnap
+      <div class="wrap">
+        <span>Studio pribadi OhSnap!</span>
+        <a class="textlink" href="/virtualphotobooth/docs/">Kembali ke situs acara</a>
+      </div>
     </footer>
-    <dialog>
-      <h2>Cara pakai</h2>
+    <dialog aria-labelledby="instructions">
+      <h2 id="instructions">Cara pakai</h2>
       <ol>
         <li>Buka Booth dan pilih jumlah foto.</li>
         <li>
@@ -184,7 +177,7 @@
         <li>Pilih filter, warna frame, dan tulis pesanmu.</li>
         <li>Unduh hasilnya atau simpan di galeri browser ini.</li>
       </ol>
-      <form method="dialog"><button>Mengerti</button></form>
+      <form method="dialog"><button class="btn sun">Mengerti</button></form>
     </dialog>
   </body>
 </html>

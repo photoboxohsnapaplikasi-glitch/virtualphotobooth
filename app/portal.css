@@ -3,10 +3,12 @@
   grid-template-columns: 46% 54%;
   min-height: 100svh;
 }
-.signin > img {
-  width: 100%;
-  height: 100%;
-  object-position: 56% center;
+.signinPhoto {
+  display: block;
+  background: url('/photos/ceremony.webp') 56% center / cover;
+}
+@media (max-width: 1550px) and (max-resolution: 1dppx) {
+  .signinPhoto { background-image: url('/photos/preview/cover.webp'); }
 }
 .signin > div {
   display: flex;
@@ -26,7 +28,7 @@
 }
 .signin h1,
 .portal h1 {
-  font-size: clamp(40px, 4.5vw, 68px);
+  font-size: clamp(36px, 3.55vw, 54px);
 }
 .portalForm label:not(.tick) {
   display: grid;
@@ -40,7 +42,7 @@
 .search {
   background: white;
   width: 100%;
-  border: 1px solid #ddcfd2;
+  border: 1px solid #ceced1;
   border-radius: 7px;
   padding: 13px 15px;
   font-size: 16px;
@@ -66,7 +68,7 @@
   color: #992d42;
 }
 .portal {
-  background: #fdfafa;
+  background: var(--wash);
   min-height: 100svh;
 }
 .portal header {
@@ -88,7 +90,7 @@
 .portal header .wrap {
   min-height: 78px;
 }
-.portal header span:not(.wordmark):not(.wordmark span) {
+.portal header span:not(.wordmark) {
   margin-left: auto;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -151,7 +153,7 @@
 .recent {
   background: white;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 22px;
   overflow-wrap: anywhere;
 }
@@ -251,7 +253,7 @@
   margin-bottom: 22px;
 }
 .filters button {
-  border-radius: 30px;
+  border-radius: 5px;
   padding: 10px 14px;
   min-height: 44px;
 }
@@ -308,7 +310,7 @@
   .signin {
     display: block;
   }
-  .signin > img {
+  .signinPhoto {
     display: none;
   }
   .signin > div {
@@ -320,7 +322,9 @@
     padding: 12px 0 54px;
   }
   .desk aside {
+    position: relative;
     display: flex;
+    overscroll-behavior-x: contain;
     overflow: auto;
     margin: 0 -4vw 30px;
     padding: 0 4vw;
@@ -344,14 +348,13 @@
     width: 100%;
   }
   .portal header .wrap {
-    gap: 11px;
+    gap: 9px;
   }
-  .portal header span {
+  .portal header span:not(.wordmark) {
     font-size: 14px;
   }
-  .portal .wordmark,
-  .portal .wordmark span {
-    font-size: 30px;
+  .portal .wordmark {
+    font-size: 24px;
   }
   .entries {
     grid-template-columns: 1fr;

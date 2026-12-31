@@ -6,6 +6,12 @@ export const db = new DatabaseSync(folder + '/ohsnap.sqlite')
 db.exec(
   'CREATE TABLE IF NOT EXISTS assets (key TEXT PRIMARY KEY, body BLOB, mime TEXT, detail TEXT)',
 )
+// All entries share a literal directory prefix. Bound both ends to use the
+// primary-key index and avoid scanning other events' images and recordings.
+function entryBounds(prefix: string): [string, string] {
+  if (!prefix.endsWith('/')) throw new Error('Expected an entry directory')
+  return [prefix, prefix.slice(0, -1) + '0']
+}
 const store = {
   put(
     key: string,
@@ -35,12 +41,18 @@ const store = {
       json: <T>() => JSON.parse(Buffer.from(body).toString()) as T,
     }
   },
+  count(prefix: string) {
+    const row = db.prepare(
+      'SELECT count(*) AS total FROM assets WHERE key>=? AND key<?',
+    ).get(...entryBounds(prefix))
+    return Number(row!.total)
+  },
   list({ prefix }: { prefix: string }) {
     const rows = db
       .prepare(
-        'SELECT key,detail FROM assets WHERE key LIKE ? ORDER BY key LIMIT 3000',
+        'SELECT key,detail FROM assets WHERE key>=? AND key<? ORDER BY key LIMIT 3000',
       )
-      .all(prefix + '%')
+      .all(...entryBounds(prefix))
     return rows.map((row) => ({
       key: String(row.key),
       customMetadata: { detail: String(row.detail) },
@@ -75,15 +87,34 @@ export async function jpeg(f: FormDataEntryValue | null) {
   const a = new Uint8Array(await f.arrayBuffer())
   return a[0] === 255 && a[1] === 216 && a[2] === 255 ? a : null
 }
-export async function asset(key: string) {
-  const a = await bucket().get(key)
-  if (!a) return invalid(404)
-  return new Response(new Uint8Array(a.body), {
-    headers: {
-      'Content-Type': a.httpMetadata?.contentType || 'image/jpeg',
-      'Cache-Control': 'private, no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': "default-src 'none'; sandbox",
-    },
+export function asset(key: string, range?: string | null) {
+  const headers = new Headers({
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; sandbox",
+    'Accept-Ranges': 'bytes',
   })
+  // Media players on phones request a short probe and then seek by byte.
+  // Read just that interval from SQLite, after the route has checked access.
+  const match = range?.trim().match(/^bytes=(\d*)-(\d*)$/i)
+  if (match && (match[1] || match[2])) {
+    const row = db.prepare('SELECT length(body) AS size,mime FROM assets WHERE key=?').get(key)
+    if (!row) return invalid(404)
+    const size = Number(row.size)
+    const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]))
+    const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1
+    if (start > end || start >= size) {
+      headers.set('Content-Range', 'bytes */' + size)
+      return new Response(null, { status: 416, headers })
+    }
+    const part = db.prepare('SELECT substr(body,?,?) AS data FROM assets WHERE key=?')
+      .get(start + 1, end - start + 1, key)!
+    headers.set('Content-Type', String(row.mime))
+    headers.set('Content-Range', 'bytes ' + start + '-' + end + '/' + size)
+    return new Response(part.data as Uint8Array<ArrayBuffer>, { status: 206, headers })
+  }
+  const a = bucket().get(key)
+  if (!a) return invalid(404)
+  headers.set('Content-Type', a.httpMetadata.contentType || 'image/jpeg')
+  return new Response(a.body as Uint8Array<ArrayBuffer>, { headers })
 }

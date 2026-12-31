@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#fff0f4"/><text x="5" y="48" font-size="48" font-family="Georgia,serif" fill="#bb4569">O!</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -24 48 48">
+  <defs>
+    <path id="blade" d="M-3-8 8-22A23.4 23.4 0 0 0-8-22Z"/>
+  </defs>
+  <g fill="#d72a83">
+    <use href="#blade"/>
+    <use href="#blade" transform="rotate(45)"/>
+    <use href="#blade" transform="rotate(90)"/>
+    <use href="#blade" transform="rotate(135)"/>
+    <use href="#blade" transform="rotate(180)"/>
+    <use href="#blade" transform="rotate(225)"/>
+    <use href="#blade" transform="rotate(270)"/>
+    <use href="#blade" transform="rotate(315)"/>
+  </g>
+</svg>

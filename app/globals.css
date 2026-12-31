@@ -1,92 +1,6 @@
-* {
-  box-sizing: border-box;
-}
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 75px;
-}
-body {
-  margin: 0;
-  background: var(--sand);
-  color: var(--ink);
-  font: 540 1rem/1.55 var(--bodyfont);
-  -webkit-font-smoothing: antialiased;
-}
-button,
-input,
-textarea,
-select {
-  font: inherit;
-  color: inherit;
-}
-button,
-a,
-summary,
-input[type='radio'],
-input[type='checkbox'],
-select {
-  cursor: pointer;
-}
-button {
-  background: none;
-  padding: 0;
-  border: none;
-}
-a {
-  color: inherit;
-  text-decoration: none;
-}
-a,
-button,
-summary svg {
-  transition:
-    transform 0.2s,
-    background-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
-}
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 4px;
-}
-svg {
-  vertical-align: middle;
-  flex-shrink: 0;
-}
-img {
-  display: block;
-  max-width: 100%;
-  object-fit: cover;
-}
-h1,
-h2,
-h3,
-h4,
-p {
-  margin: 0;
-}
-h1,
-h2,
-h3,
-.display {
-  font: 400 1em/1.08 var(--head);
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-}
-h2 {
-  font-size: clamp(2.125rem, 4vw, 3.65rem);
-}
-h3 {
-  font-size: clamp(1.4rem, 2vw, 1.85rem);
-  letter-spacing: -0.025em;
-}
-p {
-  color: var(--body);
-  line-height: 1.6;
-}
-.wrap {
-  width: min(89%, 1232px);
-  margin: auto;
+  scroll-padding-top: var(--header);
 }
 .srOnly {
   clip-path: inset(50%);
@@ -97,70 +11,49 @@ p {
   white-space: nowrap;
 }
 .buttons,
-.btn,
-.logo,
-.iconbtn,
-.textlink,
-.mainhead .wrap,
-nav,
-.subheader .wrap,
-footer .wrap,
-footer .wrap > a,
-.benefits,
-.benefits > div,
-.tagline,
-.service button,
-.photoDialog > div,
-.plans li,
-.faq summary,
-.layouts,
-.samples,
-.intro,
-.advance {
+.photoDialog > div {
   display: flex;
+  justify-content: center;
   align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 dialog {
-  border: 2px solid var(--ink);
-  border-radius: 26px;
+  border: none;
+  border-radius: 6px;
   padding: 0;
-  background: var(--sand);
+  background: white;
   color: var(--ink);
   max-width: min(92vw, 690px);
   max-height: 92dvh;
 }
 dialog[open] {
-  animation: fade 0.25s ease;
+  animation: fade .25s ease;
 }
 dialog::backdrop {
-  background: #081442ad;
+  background: #16161999;
   backdrop-filter: blur(6px);
 }
 .inside {
   position: relative;
-  padding: 24px;
+  padding: clamp(12px, 3vw, 24px);
 }
 .close {
   position: absolute;
   right: 12px;
   top: 12px;
   background: white;
-  box-shadow: 0 3px 13px #12265824;
   z-index: 1;
 }
 .photoDialog img {
   max-height: 68dvh;
   width: auto;
-  border-radius: 15px;
 }
 .photoDialog > div {
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 18px;
-}
-.photoDialog h3 {
-  text-align: center;
-  font-size: 1.5rem;
+  margin-top: 14px;
+  gap: 4px;
+  font-size: 14px;
 }
 @keyframes fade {
   from {
@@ -172,12 +65,22 @@ dialog::backdrop {
     transform: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *:before,
-  *:after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
+.boot {
+  margin: 20vh auto;
+  max-width: 34rem;
+  padding: 24px;
+  text-align: center;
 }
+.boot button { margin-top: 20px; }
+.skip {
+  position: fixed;
+  z-index: 20;
+  left: 12px;
+  top: 12px;
+  padding: 12px 16px;
+  background: white;
+  color: var(--accent);
+  transform: translateY(-150%);
+}
+.skip:focus { transform: none; }
+dialog { overscroll-behavior: contain; }

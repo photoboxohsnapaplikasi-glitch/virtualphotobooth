@@ -15,12 +15,13 @@ function render() {
   $("shoot").disabled = busy || $("pick").disabled;
   $("saved").textContent = "";
   let n = +$("count").value;
-  c.height = 100 + n * 350;
+  const height = 100 + n * 350;
+  if (c.height !== height) c.height = height;
   ctx.fillStyle = $("frame").value;
   ctx.fillRect(0, 0, 600, c.height);
   for (let i = 0; i < n; i++) {
     let y = 20 + i * 350;
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = photos[i] ? "#fff" : "#f7f7f8";
     ctx.fillRect(20, y, 560, 330);
     let p = photos[i];
     if (p) {
@@ -39,16 +40,16 @@ function render() {
       );
       ctx.restore();
     } else {
-      ctx.fillStyle = "#19449a";
+      ctx.fillStyle = "#68686f";
       ctx.font = "24px system-ui";
       ctx.textAlign = "center";
-      ctx.fillText("SNAP " + (i + 1), 300, y + 175);
+      ctx.fillText("Foto " + (i + 1), 300, y + 175);
     }
   }
-  ctx.fillStyle = $("frame").value === "#19449a" ? "white" : "#19449a";
+  ctx.fillStyle = $("frame").value === "#19449a" ? "white" : "#1c1c1e";
   ctx.textAlign = "center";
-  ctx.font = "30px Cap";
-  ctx.fillText("OH SNAP!", 300, c.height - 48);
+  ctx.font = '600 30px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  ctx.fillText("OhSnap!", 300, c.height - 48);
   ctx.font = "18px system-ui";
   ctx.fillText($("note").value, 300, c.height - 20, 560);
   v.style.filter = $("filter").value;
@@ -155,7 +156,15 @@ $("upload").onchange = async (e) => {
       const img = new Image();
       img.src = url;
       await img.decode();
-      photos.push(img);
+      // Keep only the pixels needed for the 560 × 330 output slot.
+      const tile = document.createElement("canvas");
+      tile.width = 560;
+      tile.height = 330;
+      const scale = Math.max(tile.width / img.width, tile.height / img.height);
+      const width = img.width * scale;
+      const height = img.height * scale;
+      tile.getContext("2d").drawImage(img, (560 - width) / 2, (330 - height) / 2, width, height);
+      photos.push(tile);
     } catch {
       failed = true;
     } finally {
@@ -175,23 +184,36 @@ function dl(url, name) {
   a.click();
 }
 $("download").onclick = () => {
-  if (photos.length) dl(c.toDataURL("image/png"), "ohsnap.png");
+  if (!photos.length) return;
+  c.toBlob((blob) => {
+    if (!blob) {
+      $("saved").textContent = "Unduhan gagal. Coba lagi.";
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    dl(url, "ohsnap.png");
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }, "image/png");
 };
 function items() {
   try {
-    return JSON.parse(localStorage.getItem("ohsnap-gallery") || "[]");
+    const data = JSON.parse(localStorage.getItem("ohsnap-gallery") || "[]");
+    return Array.isArray(data) ? data : [];
   } catch {
     return [];
   }
 }
 function gallery() {
-  $("clear").hidden = !items().length;
+  const saved = items();
+  $("clear").hidden = !saved.length;
   $("gallery").replaceChildren();
-  if (!items().length)
+  if (!saved.length)
     $("gallery").textContent =
       "Belum ada foto. Simpan strip pertamamu dari Booth.";
-  for (let src of items()) {
+  for (const src of saved) {
     let img = new Image();
+    img.loading = "lazy";
+    img.decoding = "async";
     img.src = src;
     img.alt = "Foto kenangan OH SNAP";
     const a = document.createElement("a");
@@ -233,10 +255,10 @@ $("form").onsubmit = (e) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 render();
-gallery();
 function navigate() {
   const pages = [...document.querySelectorAll("section")];
   const page = pages.find((p) => "#" + p.id === location.hash) || $("home");
+  if (page.id === "memory") gallery();
   if (page.id !== "booth" && (stream || $("start").disabled)) stop();
   pages.forEach((p) => (p.hidden = p !== page));
   document.querySelectorAll("nav a").forEach((a) => {
@@ -249,4 +271,3 @@ cameraUI();
 navigate();
 window.addEventListener("hashchange", navigate);
 window.addEventListener("pagehide", stop);
-document.fonts.load("30px Cap").then(render);

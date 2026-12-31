@@ -1,3 +1,4 @@
+import { site } from './lib/site'
 import { portal } from './lib/portal'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
@@ -36,11 +37,7 @@ for (const [path, api] of Object.entries({ event, order })) {
       .send(Buffer.from(await result.arrayBuffer()))
   })
 }
-app.use(express.static('dist', { index: 'index.html' }))
-app.get(
-  ['/demo', '/booking', '/acara', '/login', '/admin', '/dashboard'],
-  (_req, res) => res.sendFile('index.html', { root: 'dist' }),
-)
+app.use(site('dist'))
 app.use(
   (
     error: any,

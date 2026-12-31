@@ -1,0 +1,1 @@
+import{t}from"./booth-B5LqqKtE.js";import{n}from"./index-D40m9pJp.js";var e=n();function r(){return e.jsx(t,{})}export{r as default};

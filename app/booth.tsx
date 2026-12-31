@@ -1,5 +1,6 @@
+import './flows.css'
 import { service, base } from './paths'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   Video,
   Camera,
@@ -32,9 +33,9 @@ function Post({ entry: e }: { entry: Entry }) {
       {['Foto', 'GIF'].includes(e.type) ? (
         <img src={e.src} alt={'Foto dari ' + e.author} loading="lazy" />
       ) : e.type === 'Video' ? (
-        <video playsInline controls preload="metadata" src={e.src} />
+        <video playsInline controls preload="none" aria-label={e.type + ' dari ' + e.author} src={e.src} />
       ) : e.type === 'Suara' ? (
-        <audio controls src={e.src} preload="metadata" />
+        <audio controls src={e.src} preload="none" aria-label={'Pesan suara dari ' + e.author} />
       ) : (
         <MailOpen size={40} />
       )}
@@ -55,6 +56,25 @@ function Post({ entry: e }: { entry: Entry }) {
     </div>
   )
 }
+function DemoClock({ deadline, expire }: { deadline: number; expire: () => void }) {
+  const remaining = () => Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+  const [seconds, tick] = useState(remaining)
+  useEffect(() => {
+    const update = () => {
+      const left = remaining()
+      tick(left)
+      if (!left) expire()
+    }
+    const interval = window.setInterval(update, 1000)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [deadline, expire])
+  return <>Demo · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</>
+}
+
 export default function Booth({ guest = false }: { guest?: boolean }) {
   const [mode, view] = useState(guest ? 'loading' : 'intro'),
     [album, setAlbum] = useState<Album>({
@@ -81,45 +101,52 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
     [success, notice] = useState(false)
   const [phone, setPhone] = useState('')
   const [deadline, begin] = useState(0)
-  const [seconds, tick] = useState(900)
-  useEffect(() => {
-    if (!deadline) return
-    const clock = window.setInterval(() => {
-      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
-      tick(left)
-      if (!left) {
-        clearInterval(clock)
-        urls.current.forEach((url) => URL.revokeObjectURL(url))
-        save([])
-        setFile(undefined)
-        show('')
-        view('expired')
-      }
-    }, 1000)
-    return () => clearInterval(clock)
-  }, [deadline])
+  const [count, setCount] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
+  const pending = useRef<AbortController | null>(null)
   const viewer = new URLSearchParams(location.search).get('viewer') || ''
   const access = viewer ? '&viewer=' + encodeURIComponent(viewer) : ''
   const id = useRef(''),
     urls = useRef<string[]>([]),
     title = useRef<HTMLHeadingElement>(null)
+  const expire = useCallback(() => {
+    urls.current.splice(0).forEach((url) => URL.revokeObjectURL(url))
+    save([])
+    setZoom(undefined)
+    setFile(undefined)
+    show('')
+    begin(0)
+    view('expired')
+  }, [])
   async function refresh(init = false) {
+    pending.current?.abort()
+    const controller = new AbortController()
+    pending.current = controller
+    setRefreshing(true)
     try {
       const res = await fetch(
-        '/api/event?id=' + encodeURIComponent(id.current) + access,
-        { cache: 'no-store' },
+        '/api/event?id=' + encodeURIComponent(id.current) + access + (init ? '&summary=1' : ''),
+        { cache: 'no-store', signal: controller.signal },
       )
       if (!res.ok) throw Error()
-      const v = (await res.json()) as { album: Album; entries: Entry[] }
+      const v = (await res.json()) as { album: Album; entries?: Entry[]; count?: number }
+      if (controller.signal.aborted) return
       setAlbum(v.album)
-      save(v.entries)
+      if (v.entries) save(v.entries)
+      setCount(v.count ?? v.entries?.length ?? 0)
       err('')
       if (init) view('cover')
     } catch {
+      if (controller.signal.aborted) return
       err(
         'Album belum bisa dibuka. Periksa tautan atau koneksi lalu coba lagi.',
       )
       if (init) view('error')
+    } finally {
+      if (pending.current === controller) {
+        pending.current = null
+        setRefreshing(false)
+      }
     }
   }
   useEffect(() => {
@@ -130,14 +157,21 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
       id.current = q.get('id') || ''
       refresh(true)
     } else setDate(today())
-    return () => urls.current.forEach((url) => URL.revokeObjectURL(url))
+    return () => {
+      pending.current?.abort()
+      urls.current.forEach((url) => URL.revokeObjectURL(url))
+    }
   }, [])
   useEffect(() => {
     if (guest && mode === 'gallery') {
+      refresh()
       const t = window.setInterval(() => {
-        if (!document.hidden) refresh()
+        if (!document.hidden && !pending.current) refresh()
       }, 15000)
-      return () => clearInterval(t)
+      return () => {
+        clearInterval(t)
+        pending.current?.abort()
+      }
     }
   }, [mode, guest])
   useEffect(() => {
@@ -145,6 +179,15 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
     title.current?.focus({ preventScroll: true })
   }, [mode])
   function go(m: string) {
+    if (mode === 'review' && preview) {
+      // Only a saved demo entry needs its local URL after leaving the review.
+      if (guest || m !== 'gallery') {
+        URL.revokeObjectURL(preview)
+        urls.current = urls.current.filter((url) => url !== preview)
+      }
+      setFile(undefined)
+      show('')
+    }
     err('')
     view(m)
     notice(false)
@@ -198,6 +241,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
           go('thanks')
           return
         }
+        setCount((total) => total + 1)
         save((v) => [
           {
             ...sample,
@@ -228,7 +272,6 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
     </h1>
   )
   const shown = tab === 2 ? entries.filter((e) => e.note) : entries
-  if (deadline && seconds === 0 && mode !== 'expired') return null
   return (
     <>
       <SubHeader
@@ -236,10 +279,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
           guest
             ? 'Album acara'
             : deadline
-              ? 'Demo · ' +
-                Math.floor(seconds / 60) +
-                ':' +
-                String(seconds % 60).padStart(2, '0')
+              ? <DemoClock deadline={deadline} expire={expire} />
               : 'Mode demo'
         }
       />
@@ -273,7 +313,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
         {mode === 'error' && (
           <div className="panel center">
             <p role="alert">{error}</p>
-            <button className="btn navy" onClick={() => refresh(true)}>
+            <button className="btn navy" disabled={refreshing} onClick={() => refresh(true)}>
               Coba Lagi
             </button>
           </div>
@@ -327,6 +367,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
               <label className="field">
                 WhatsApp (opsional)
                 <input
+                  name="phone" autoComplete="tel"
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -427,13 +468,10 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
               {!album.locked && (
                 <button
                   className="btn navy"
-                  onClick={() => {
-                    go('gallery')
-                    if (guest) refresh()
-                  }}
+                  onClick={() => go('gallery')}
                 >
                   <Images />
-                  Lihat Galeri ({entries.length})
+                  Lihat Galeri ({guest ? count : entries.length})
                 </button>
               )}
               <button className="textlink" onClick={() => go('cover')}>
@@ -535,6 +573,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
               <label className="field">
                 Nama pengirim (opsional)
                 <input
+                  name="author" autoComplete="name"
                   placeholder="Tamu"
                   value={name}
                   onChange={(e) => sign(e.target.value)}
@@ -602,7 +641,9 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
               ))}
             </div>
             {error && <p role="alert">{error}</p>}
-            {!shown.length ? (
+            {refreshing && !entries.length ? (
+              <p className="empty" role="status">Memuat galeri…</p>
+            ) : error && !entries.length ? null : !shown.length ? (
               <p className="empty">
                 {tab === 2
                   ? 'Belum ada ucapan. Tulis pesan pertama, yuk!'
@@ -685,7 +726,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
                   Booking
                 </a>
               ) : (
-                <button className="textlink" onClick={() => refresh()}>
+                <button className="textlink" disabled={refreshing} onClick={() => refresh()}>
                   <RefreshCw size={18} />
                   Muat ulang
                 </button>
