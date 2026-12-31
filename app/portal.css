@@ -26,7 +26,9 @@
 .signin form {
   width: min(100%, 400px);
 }
-.signin h1,
+.signin h1 {
+  font-size: clamp(44px, 4vw, 60px);
+}
 .portal h1 {
   font-size: clamp(36px, 3.55vw, 54px);
 }

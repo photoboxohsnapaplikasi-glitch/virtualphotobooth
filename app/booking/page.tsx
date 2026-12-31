@@ -49,7 +49,8 @@ const initial: Booking = {
   privateAlbum: true,
   agreement: true,
 }
-const terms = [
+// On Vercel the route module may arrive before the live settings.
+const terms = () => [
   [
     'Jadwal & pembayaran',
     config.live
@@ -279,7 +280,7 @@ function OrderPage({ record }: { record: Order }) {
         </div>
       </div>
       <div className="printonly">
-        {terms.map(([t, v]) => (
+        {terms().map(([t, v]) => (
           <p key={t}>
             <b>{t}. </b>
             {v}
@@ -496,6 +497,7 @@ export default function Book() {
           <div className="panel booking">
             <div
               className="progress"
+              role="group"
               aria-label={'Langkah ' + (step + 1) + ' dari 5'}
             >
               {['S&K', 'Paket', 'Acara', 'Desain', 'Periksa'].map((v, i) => (
@@ -532,7 +534,7 @@ export default function Book() {
                 <>
                   <p>Baca syarat dan ketentuan {config.live ? 'booking' : 'simulasi'} ini dulu.</p>
                   <div className="terms">
-                    {terms.map(([t, v]) => (
+                    {terms().map(([t, v]) => (
                       <div key={t}>
                         <b>{t}</b>
                         <p>{v}</p>

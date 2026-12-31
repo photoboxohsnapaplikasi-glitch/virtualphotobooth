@@ -1,3 +1,26 @@
+@import './stamp.css';
+
+@font-face {
+  font-family: Wedding;
+  src: url('@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+:root {
+  --display: Wedding, Georgia, serif;
+}
+.welcome h1, .section h2, .signin h1, .panel h1, .reservation h1, .albumCover h2 {
+  font-family: var(--display);
+  letter-spacing: -.026em;
+  font-weight: 550;
+}
+:is(.welcome h1, .section h2, .reservation h1) em {
+  font-style: italic;
+  font-weight: 500;
+}
+:is(.landing, .signin, .flow) .btn, .accountLink {
+  border-radius: 100px;
+}
 html {
   scroll-behavior: smooth;
   scroll-padding-top: var(--header);
@@ -52,6 +75,8 @@ dialog::backdrop {
 .photoDialog > div {
   justify-content: space-between;
   margin-top: 14px;
+  flex-wrap: nowrap;
+  text-align: center;
   gap: 4px;
   font-size: 14px;
 }

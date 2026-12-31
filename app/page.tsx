@@ -1,5 +1,5 @@
 import './wedding.css'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type KeyboardEvent, type TouchEvent } from 'react'
 import {
   ArrowUpRight,
   ArrowRight,
@@ -17,7 +17,7 @@ import {
   MessageCircle,
 } from 'lucide-react'
 import { Logo, photos, labels, Modal, money, packs, wa } from './shared'
-import { base, path, service, config } from './paths'
+import { coverPhoto, path, service, config } from './paths'
 const links = [
   ['Beranda', 'beranda'],
   ['Cara Kerja', 'cara-kerja'],
@@ -27,11 +27,11 @@ const links = [
 ]
 const slides = [
   {
-    src: base + 'photos/ceremony.webp',
+    src: coverPhoto.src,
     alt: 'Pengantin di taman dalam cahaya sore',
   },
   { src: photos[0], alt: labels[0] },
-  { src: photos[6], alt: 'Tiga sahabat tertawa di photobooth' },
+  { src: photos[6], alt: 'Tiga sahabat tertawa di photobooth', position: '62% center' },
   { src: photos[2], alt: labels[2] },
 ]
 const features = [
@@ -45,18 +45,41 @@ const smallPhoto = (src: string) => src.replace('/photos/', '/photos/preview/')
 
 // Load gallery originals near the viewport, even on browsers whose built-in
 // lazy-loading threshold spans several phone screens.
-function useGalleryVisibility() {
+function usePhotoVisibility(margin: number) {
   const [visible, reveal] = useState(!('IntersectionObserver' in window))
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (visible || !ref.current) return
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) reveal(true)
-    }, { rootMargin: '360px' })
+    }, { rootMargin: margin + 'px' })
     observer.observe(ref.current)
     return () => observer.disconnect()
-  }, [visible])
+  }, [visible, margin])
   return { ref, visible }
+}
+
+function usePhotoControls(move: (offset: number) => void) {
+  const start = useRef<{ x: number; y: number } | null>(null)
+  return {
+    onKeyDown(event: KeyboardEvent) {
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.key === 'ArrowLeft') move(-1)
+      if (event.key === 'ArrowRight') move(1)
+    },
+    onTouchStart(event: TouchEvent) {
+      const touch = event.touches[0]
+      start.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
+    },
+    onTouchEnd(event: TouchEvent) {
+      if (!start.current) return
+      const touch = event.changedTouches[0]
+      const dx = touch.clientX - start.current.x
+      const dy = touch.clientY - start.current.y
+      start.current = null
+      if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.5)) move(dx < 0 ? 1 : -1)
+    },
+  }
 }
 
 function PhotoStrip() {
@@ -66,24 +89,23 @@ function PhotoStrip() {
   function move(offset: number) {
     select((i) => (i + offset + slides.length) % slides.length)
   }
+  const controls = usePhotoControls(move)
   return (
     <div
       className="visual"
       role="region"
       aria-label="Inspirasi pernikahan"
-      onKeyDown={(event) => {
-        if (event.key === 'ArrowLeft') move(-1)
-        if (event.key === 'ArrowRight') move(1)
-      }}
+      {...controls}
     >
       <div className="portrait">
         <img
           className="primary"
           key={selected.src}
+          style={{ objectPosition: selected.position }}
           fetchPriority="high"
           src={selected.src}
-          srcSet={index === 0 ? base + 'photos/preview/cover.webp 768w, ' + selected.src + ' 1448w' : undefined}
-          sizes="(max-width: 780px) 76vw, (max-width: 1520px) 40vw, 620px"
+          srcSet={index === 0 ? coverPhoto.srcSet : undefined}
+          sizes={index === 0 ? coverPhoto.sizes : undefined}
           alt={selected.alt}
         />
         <div className="filmstrip">
@@ -96,6 +118,7 @@ function PhotoStrip() {
               <img src={smallPhoto(frame.src)} decoding="async" alt="" />
             </button>
           ))}
+          <span className="printMark" aria-hidden="true">OhSnap!</span>
         </div>
       </div>
       <div className="pagination">
@@ -142,11 +165,16 @@ const faqs = [
     'Demo berjalan 15 menit di tab ini. Semua kiriman demo hilang saat sesi berakhir atau halaman dimuat ulang.',
   ],
 ]
-export default function Home() {
-  const gallery = useGalleryVisibility()
+export default function Home({ settings }: { settings: 'pending' | 'ready' | 'error' }) {
+  const guide = usePhotoVisibility(0)
+  const gallery = usePhotoVisibility(300)
   const [menu, toggle] = useState(false),
     [photo, zoom] = useState(-1),
     [current, setCurrent] = useState('beranda')
+  function movePhoto(offset: number) {
+    zoom((i) => (i + offset + photos.length) % photos.length)
+  }
+  const { onKeyDown, ...swipe } = usePhotoControls(movePhoto)
   useEffect(() => {
     const update = () => {
       if (
@@ -237,7 +265,7 @@ export default function Home() {
         <section className="wrap welcome">
           <div className="welcomeCopy">
             <div className="eyebrow">Virtual Photobooth</div>
-            <h1>
+            <h1 className={config.title.length > 15 || config.highlight.length > 17 ? 'longTitle' : undefined}>
               {config.title}{' '}
               <em>{config.highlight}</em>
             </h1>
@@ -267,7 +295,9 @@ export default function Home() {
           </div>
         </div>
         <section id="cara-kerja" className="wrap section introGuide">
-          <img src={photos[5]} decoding="async" loading="lazy" alt={labels[5]} />
+          <div className="guidePhoto" ref={guide.ref}>
+            {guide.visible && <img src={photos[5]} decoding="async" alt={labels[5]} />}
+          </div>
           <div>
             <div className="eyebrow">Cara kerja</div>
             <h2>
@@ -276,15 +306,15 @@ export default function Home() {
             {[
               [
                 'Bagikan kode QR',
-                'Cetak dari dashboard pemesan dan letakkan di meja tamu atau bagikan di undangan digital.',
+                'Cetak kode QR untuk meja penerima tamu atau sisipkan tautan buku tamu di undangan kalian.',
               ],
               [
-                'Buka buku tamu',
-                'Setiap tamu bisa berpose, merekam video, meninggalkan pesan suara, atau menulis ucapan dari HP.',
+                'Biarkan tamu bercerita',
+                'Dari HP masing-masing, tamu bisa berfoto, merekam video atau pesan suara, dan menulis ucapan.',
               ],
               [
-                'Nikmati kembali',
-                'Baca pesan, putar rekaman, dan unduh momen favorit di dashboard setelah acara.',
+                'Buka album berdua',
+                'Setelah acara, putar lagi tawa sahabat, baca doa keluarga, dan unduh momen favorit kalian.',
               ],
             ].map(([h, b], i) => (
               <div className="step" key={h}>
@@ -324,6 +354,9 @@ export default function Home() {
                     key={n}
                     href={path('demo') + '?layout=' + n}
                   >
+                    <span className={'layoutSample slots' + n} aria-hidden="true">
+                      {Array.from({ length: n }, (_, slot) => <i key={slot} />)}
+                    </span>
                     {n} foto
                   </a>
                 ))}
@@ -336,11 +369,17 @@ export default function Home() {
           <h2>
             Sesuaikan dengan <em>harimu.</em>
           </h2>
-          <div className="offers">
+          {settings === 'error' && (
+            <p role="alert">
+              Harga belum termuat.{' '}
+              <button className="textlink" onClick={() => location.reload()}>Coba lagi</button>
+            </p>
+          )}
+          <div className="offers" aria-busy={settings === 'pending'}>
             {packs.map((pack, i) => (
               <article key={i}>
                 <h3>{pack.name}</h3>
-                <strong>{money(pack.price)}</strong>
+                <strong>{settings === 'ready' ? money(pack.price) : '—'}</strong>
                 <ul>
                   {pack.features.map((f) => (
                     <li key={f}>
@@ -358,17 +397,19 @@ export default function Home() {
               </article>
             ))}
           </div>
-          <div className="extras">
-            <h3>Undangan digital &amp; dokumentasi</h3>
-            <a
-              className="textlink"
-              href={wa(
-                'Halo Ohsnap, saya ingin konsultasi tentang undangan digital dan wedding content creator.',
-              )}
-            >
-              Konsultasi WhatsApp <MessageCircle size={17} />
-            </a>
-          </div>
+          {settings === 'ready' && (
+            <div className="extras">
+              <h3>Undangan digital &amp; dokumentasi</h3>
+              <a
+                className="textlink"
+                href={wa(
+                  'Halo Ohsnap, saya ingin konsultasi tentang undangan digital dan wedding content creator.',
+                )}
+              >
+                Konsultasi WhatsApp <MessageCircle size={17} />
+              </a>
+            </div>
+          )}
         </section>
         <section className="wrap section answers" id="faq">
           <div>
@@ -398,28 +439,26 @@ export default function Home() {
           <a href={path('studio')}>Studio pribadi</a>
           <a href={service('login')}>Pemesan</a>
           <a href={service('admin')}>Admin</a>
-          <a href={wa('Halo, saya ingin bertanya tentang Ohsnap.')}>WhatsApp</a>
+          {settings === 'ready' && <a href={wa('Halo, saya ingin bertanya tentang Ohsnap.')}>WhatsApp</a>}
         </div>
       </footer>
       {photo >= 0 && (
-        <Modal label="Galeri" close={() => zoom(-1)}>
-          <div className="photoDialog">
+        <Modal label="Galeri" close={() => zoom(-1)} onKeyDown={onKeyDown}>
+          <div className="photoDialog" {...swipe}>
             <img src={photos[photo]} alt={labels[photo]} />
             <div>
               <button
                 className="iconbtn"
                 aria-label="Sebelumnya"
-                onClick={() =>
-                  zoom((photo + photos.length - 1) % photos.length)
-                }
+                onClick={() => movePhoto(-1)}
               >
                 <ArrowLeft />
               </button>
-              {labels[photo]}
+              <span aria-live="polite">{labels[photo]}</span>
               <button
                 className="iconbtn"
                 aria-label="Berikutnya"
-                onClick={() => zoom((photo + 1) % photos.length)}
+                onClick={() => movePhoto(1)}
               >
                 <ArrowRight />
               </button>
