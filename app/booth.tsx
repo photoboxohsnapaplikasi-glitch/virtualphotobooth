@@ -235,6 +235,11 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
         data.append('author', sample.author)
         if (file) data.append('file', file, 'hasil.' + ext)
         const res = await fetch('/api/event', { method: 'POST', body: data })
+        if (res.status === 409 || res.status === 507) {
+          err(res.status === 409 ? 'Buku tamu sedang ditutup. Hubungi penyelenggara.'
+            : 'Penyimpanan penuh. Hubungi admin sebelum mengirim ulang.')
+          return
+        }
         if (!res.ok) throw Error()
         const result = (await res.json()) as { key: string }
         if (album.locked) {
@@ -427,7 +432,8 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
               {niceDate(album.date) || 'Hari spesial kita'}
             </span>
             {heading(album.title)}
-            <p>Kenangan apa yang ingin kamu bagikan?</p>
+            <p>{album.closed ? 'Buku tamu sedang ditutup untuk kiriman baru.' : 'Kenangan apa yang ingin kamu bagikan?'}</p>
+            {album.closed && <button className="textlink" onClick={() => refresh(true)}>Periksa lagi</button>}
             <div className="modes">
               {kinds.map((k, i) => {
                 const I = icons[i]
@@ -436,7 +442,7 @@ export default function Booth({ guest = false }: { guest?: boolean }) {
                   entries.filter((e) => e.type === k).length
                 return (
                   <button
-                    disabled={!guest && remaining <= 0}
+                    disabled={album.closed || (!guest && remaining <= 0)}
                     key={k}
                     onClick={() => open(k)}
                   >

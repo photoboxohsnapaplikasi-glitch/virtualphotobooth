@@ -52,7 +52,9 @@ const initial: Booking = {
 const terms = [
   [
     'Jadwal & pembayaran',
-    'Formulir ini menyimpan pengajuan untuk simulasi. Harga dan ketersediaan menunggu persetujuan admin. Jangan melakukan transfer berdasarkan halaman ini.',
+    config.live
+      ? 'Admin akan memeriksa jadwal dan mengonfirmasi harga. Tunggu konfirmasi resmi dari Oh Snap sebelum membayar. Tamu bisa mengirim setelah booking dikonfirmasi.'
+      : 'Formulir ini menyimpan pengajuan untuk simulasi. Harga dan ketersediaan menunggu persetujuan admin. Jangan melakukan transfer berdasarkan halaman ini.',
   ],
   [
     'Perubahan acara',
@@ -64,7 +66,9 @@ const terms = [
   ],
   [
     'Penyimpanan',
-    'Situs menyimpan data booking, sampul, dan lampiran. Gunakan data contoh selama simulasi. Simpan sendiri salinan foto dan video yang ingin kamu simpan.',
+    config.live
+      ? 'Oh Snap menyimpan data pemesan, sampul, lampiran, dan kiriman tamu untuk mengelola acara. Unduh salinan album dan hubungi admin untuk permintaan penghapusan.'
+      : 'Situs menyimpan data booking, sampul, dan lampiran. Gunakan data contoh selama simulasi. Simpan sendiri salinan foto dan video yang ingin kamu simpan.',
   ],
 ]
 function OrderPage({ record }: { record: Order }) {
@@ -125,6 +129,8 @@ function OrderPage({ record }: { record: Order }) {
           ['Paket', pack.name],
           ['Akses galeri', record.privateAlbum ? 'Privat' : 'Semua tamu'],
           ['Estimasi', money(record.price ?? pack.price)],
+          ['Status pesanan', record.status || 'Menunggu'],
+          ['Diterima admin', money(record.paid ?? 0)],
           [
             'Ketentuan',
             record.terms +
@@ -138,14 +144,31 @@ function OrderPage({ record }: { record: Order }) {
           </div>
         ))}
       </div>
+      {record.live && (
+        <p>{record.status === 'Dikonfirmasi'
+          ? 'Buku tamu sudah menerima kiriman.'
+          : 'Buku tamu hanya menerima kiriman saat status Dikonfirmasi.'}</p>
+      )}
+      {!!record.history?.length && (
+        <details>
+          <summary>Riwayat booking dan pembayaran</summary>
+          {record.history.map((item, index) => (
+            <p key={index}>
+              {new Date(item.recorded).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB
+              {' · '}{item.status} · Total diterima {money(item.paid)}
+            </p>
+          ))}
+        </details>
+      )}
       <button className="textlink noprint" onClick={() => window.print()}>
         <Printer size={19} /> Cetak atau simpan invoice PDF
       </button>
       <div className="noPrint">
         <h3>Konfirmasi pembayaran</h3>
         <p>
-          Ini simulasi. Jangan transfer uang atau mengunggah bukti asli. Gunakan
-          gambar contoh untuk mencoba langkah ini.
+          {record.live
+            ? 'Tunggu konfirmasi dari admin sebelum membayar. Admin memeriksa bukti dan mencatat pembayaran secara manual.'
+            : 'Ini simulasi. Jangan transfer uang atau mengunggah bukti asli. Gunakan gambar contoh untuk mencoba langkah ini.'}
         </p>
         {proof ? (
           <div className="success" role="status">
@@ -281,8 +304,11 @@ export default function Book() {
     [busy, loading] = useState(false),
     [now, date] = useState('')
   const title = useRef<HTMLHeadingElement>(null)
+  const requestId = useRef('')
   useEffect(() => {
-    date(today())
+    date(config.live
+      ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(new Date())
+      : today())
     const q = new URLSearchParams(location.search),
       p = Number(q.get('paket') || 0),
       id = q.get('id')
@@ -395,9 +421,17 @@ export default function Book() {
         'data',
         JSON.stringify({ ...b, kind: b.kind === 'Lainnya' ? custom : b.kind }),
       )
+      requestId.current ||= crypto.randomUUID()
+      body.append('requestId', requestId.current)
+      body.append('price', String(pack.price))
+      body.append('mode', config.live ? 'live' : 'simulation')
       body.append('password', password)
       body.append('image', cover, 'sampul.jpg')
       const res = await fetch('/api/order', { method: 'POST', body })
+      if (res.status === 409)
+        throw Error('Data booking atau harga berubah. Periksa dashboard sebelum memuat ulang halaman.')
+      if (res.status === 422) throw Error('Pilih tanggal acara hari ini atau setelahnya (WIB).')
+      if (res.status === 507) throw Error('Penyimpanan penuh. Hubungi admin Oh Snap.')
       if (!res.ok)
         throw Error(
           res.status === 400
@@ -496,7 +530,7 @@ export default function Book() {
             >
               {step === 0 && (
                 <>
-                  <p>Yuk, baca syarat dan ketentuan untuk simulasi ini dulu.</p>
+                  <p>Baca syarat dan ketentuan {config.live ? 'booking' : 'simulasi'} ini dulu.</p>
                   <div className="terms">
                     {terms.map(([t, v]) => (
                       <div key={t}>
@@ -512,7 +546,7 @@ export default function Book() {
                       required
                       onChange={(e) => agree(e.target.checked)}
                     />
-                    Saya sudah membaca dan menyetujui ketentuan simulasi.
+                    Saya sudah membaca dan menyetujui ketentuan {config.live ? 'booking' : 'simulasi'}.
                   </label>
                   {recent && (
                     <a className="textlink" href={'/booking?id=' + recent}>
@@ -789,7 +823,7 @@ export default function Book() {
                       checked={confirm}
                       onChange={(e) => verify(e.target.checked)}
                     />
-                    Data sudah sesuai. Saya setuju menyimpan booking simulasi
+                    Data sudah sesuai. Saya setuju menyimpan booking {config.live ? '' : 'simulasi'}
                     dan membuat album acara.
                   </label>
                 </>

@@ -1,8 +1,32 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, realpathSync, statfsSync } from 'node:fs'
+import { resolve, sep } from 'node:path'
+import { allowedOrigin } from './runtime'
 const folder = process.env.DATA_DIR || 'data'
 mkdirSync(folder, { recursive: true, mode: 0o700 })
+const path = realpathSync(folder) + sep
+if (['dist', 'docs', 'public'].some(name => path.startsWith(resolve(name) + sep)))
+  throw Error('Gunakan DATA_DIR di luar folder publik.')
 export const db = new DatabaseSync(folder + '/ohsnap.sqlite')
+db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL')
+
+export function diskSpace() {
+  const { bavail, bsize } = statfsSync(folder)
+  return bavail * bsize
+}
+
+// Never await inside this transaction. The SQLite connection is shared.
+export function atomic<T>(work: () => T): T {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const result = work()
+    db.exec('COMMIT')
+    return result
+  } catch (error) {
+    if (db.isTransaction) db.exec('ROLLBACK')
+    throw error
+  }
+}
 db.exec(
   'CREATE TABLE IF NOT EXISTS assets (key TEXT PRIMARY KEY, body BLOB, mime TEXT, detail TEXT)',
 )
@@ -69,10 +93,7 @@ export function valid(id: string) {
 export function guard(r: Request) {
   const origin = r.headers.get('origin')
   return (
-    (!origin ||
-      origin === process.env.APP_ORIGIN ||
-      new URL(origin).host ===
-        (r.headers.get('host') || new URL(r.url).host)) &&
+    allowedOrigin(origin, r.headers.get('host') || new URL(r.url).host) &&
     Number(r.headers.get('content-length') || 0) < 13500000
   )
 }

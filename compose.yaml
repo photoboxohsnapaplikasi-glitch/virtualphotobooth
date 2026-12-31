@@ -1,0 +1,56 @@
+name: ohsnap-photobooth
+services:
+  app:
+    build: .
+    image: ohsnap-photobooth:local
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    environment:
+      BOOKING_MODE: live
+      TRUST_PROXY: '1'
+      APP_ORIGIN: https://${DOMAIN:?Isi DOMAIN di .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Isi ADMIN_EMAIL di .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Isi ADMIN_PASSWORD di .env}
+    volumes:
+      - data:/var/lib/ohsnap
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 15s
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?Isi DOMAIN di .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+  backup:
+    image: ohsnap-photobooth:local
+    restart: unless-stopped
+    init: true
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      BACKUP_KEEP: '7'
+    volumes:
+      - data:/var/lib/ohsnap
+      - snapshots:/var/backups/ohsnap
+    command: ["sh", "-c", "while true; do node scripts/backup.mjs || exit 1; sleep 86400; done"]
+volumes:
+  data:
+    name: ${DATA_VOLUME:-ohsnap-photobooth_data}
+  snapshots:
+  certificates:
+  config:

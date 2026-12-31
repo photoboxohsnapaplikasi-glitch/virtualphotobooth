@@ -1,6 +1,9 @@
 import { build } from 'vite'
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 
+const server = process.env.VITE_APP_URL?.replace(/\/$/, '')
+if (server && (!server.startsWith('https://') || new URL(server).origin !== server))
+  throw Error('Gunakan origin HTTPS server tanpa jalur tambahan.')
 process.env.DEPLOY_TARGET = 'pages'
 const base = '/virtualphotobooth/docs/'
 await build({ build: { outDir: 'docs', emptyOutDir: true } })
