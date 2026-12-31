@@ -10,5 +10,6 @@
 !app/**
 !public/**
 !tests/**
+!supabase/functions/**
 **/.env*
 **/*.sqlite*

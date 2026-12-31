@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync, realpathSync, statfsSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
+import { readMedia, type RemoteMedia } from './backup'
 import { allowedOrigin } from './runtime'
 const folder = process.env.DATA_DIR || 'data'
 mkdirSync(folder, { recursive: true, mode: 0o700 })
@@ -30,6 +31,10 @@ export function atomic<T>(work: () => T): T {
 db.exec(
   'CREATE TABLE IF NOT EXISTS assets (key TEXT PRIMARY KEY, body BLOB, mime TEXT, detail TEXT)',
 )
+db.exec(`CREATE TABLE IF NOT EXISTS remote_media(
+  key TEXT PRIMARY KEY REFERENCES assets(key) ON DELETE CASCADE,
+  source TEXT NOT NULL, object TEXT NOT NULL, bytes INTEGER NOT NULL
+)`)
 // All entries share a literal directory prefix. Bound both ends to use the
 // primary-key index and avoid scanning other events' images and recordings.
 function entryBounds(prefix: string): [string, string] {
@@ -52,12 +57,20 @@ const store = {
       meta?.customMetadata.detail || '',
     )
   },
+  putRemote(key: string, media: RemoteMedia, mime: string, detail: string) {
+    atomic(() => {
+      db.prepare('INSERT INTO assets(key,body,mime,detail) VALUES(?,NULL,?,?)')
+        .run(key, mime, detail)
+      db.prepare('INSERT INTO remote_media(key,source,object,bytes) VALUES(?,?,?,?)')
+        .run(key, media.source, media.object, media.bytes)
+    })
+  },
   head(key: string) {
     return db.prepare('SELECT 1 FROM assets WHERE key=?').get(key)
   },
   get(key: string) {
     const row = db.prepare('SELECT body,mime FROM assets WHERE key=?').get(key)
-    if (!row) return null
+    if (!row || row.body === null) return null
     const body = row.body as Uint8Array
     return {
       body,
@@ -108,34 +121,48 @@ export async function jpeg(f: FormDataEntryValue | null) {
   const a = new Uint8Array(await f.arrayBuffer())
   return a[0] === 255 && a[1] === 216 && a[2] === 255 ? a : null
 }
-export function asset(key: string, range?: string | null) {
+export async function asset(key: string, range?: string | null) {
   const headers = new Headers({
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "default-src 'none'; sandbox",
     'Accept-Ranges': 'bytes',
   })
-  // Media players on phones request a short probe and then seek by byte.
-  // Read just that interval from SQLite, after the route has checked access.
+  const row = db.prepare(`SELECT a.mime, coalesce(r.bytes,length(a.body)) AS size, r.source, r.object
+    FROM assets a LEFT JOIN remote_media r ON a.key=r.key WHERE a.key=?`).get(key)
+  if (!row) return invalid(404)
+  headers.set('Content-Type', String(row.mime))
+  const size = Number(row.size)
   const match = range?.trim().match(/^bytes=(\d*)-(\d*)$/i)
+  let interval: { start: number; end: number } | undefined
   if (match && (match[1] || match[2])) {
-    const row = db.prepare('SELECT length(body) AS size,mime FROM assets WHERE key=?').get(key)
-    if (!row) return invalid(404)
-    const size = Number(row.size)
     const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]))
     const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1
     if (start > end || start >= size) {
       headers.set('Content-Range', 'bytes */' + size)
       return new Response(null, { status: 416, headers })
     }
+    interval = { start, end }
+    headers.set('Content-Range', 'bytes ' + start + '-' + end + '/' + size)
+  }
+  let data: Uint8Array
+  if (row.object) {
+    try {
+      data = await readMedia({
+        source: String(row.source), object: String(row.object), bytes: size,
+      }, interval)
+    } catch {
+      return invalid(503)
+    }
+  } else if (interval) {
+    const { start, end } = interval
     const part = db.prepare('SELECT substr(body,?,?) AS data FROM assets WHERE key=?')
       .get(start + 1, end - start + 1, key)!
-    headers.set('Content-Type', String(row.mime))
-    headers.set('Content-Range', 'bytes ' + start + '-' + end + '/' + size)
-    return new Response(part.data as Uint8Array<ArrayBuffer>, { status: 206, headers })
+    data = part.data as Uint8Array
+  } else {
+    const local = bucket().get(key)
+    if (!local) return invalid(404)
+    data = local.body
   }
-  const a = bucket().get(key)
-  if (!a) return invalid(404)
-  headers.set('Content-Type', a.httpMetadata.contentType || 'image/jpeg')
-  return new Response(a.body as Uint8Array<ArrayBuffer>, { headers })
+  return new Response(data as Uint8Array<ArrayBuffer>, { status: interval ? 206 : 200, headers })
 }

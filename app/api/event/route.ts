@@ -1,5 +1,5 @@
 import { owns } from '../../../lib/accounts'
-import { backupEntry, destination } from '../../../lib/backup'
+import { storeEntry, destination, type RemoteMedia } from '../../../lib/backup'
 import {
   bucket, db,
   invalid,
@@ -130,8 +130,9 @@ export async function POST(r: Request) {
     }),
   )
   const key = String(9999999999999 - Date.now()) + '-' + crypto.randomUUID()
+  let remote: RemoteMedia | undefined
   try {
-    await backupEntry(
+    remote = await storeEntry(
       id,
       key,
       typeof src === 'string' ? new Uint8Array() : new Uint8Array(src),
@@ -142,7 +143,9 @@ export async function POST(r: Request) {
     return invalid(503)
   }
   if (!accepting(bookingId)) return invalid(409)
-  bucket().put('entries/' + id + '/' + key, src, {
+  const localKey = 'entries/' + id + '/' + key
+  if (remote) bucket().putRemote(localKey, remote, contentType, detail)
+  else bucket().put(localKey, src, {
     httpMetadata: { contentType },
     customMetadata: { detail },
   })

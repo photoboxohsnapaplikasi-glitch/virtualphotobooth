@@ -4,6 +4,7 @@
     "target": "es2022",
     "module": "esnext",
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
     "types": ["node", "vite/client"],
     "strictNullChecks": true,
     "skipLibCheck": true,

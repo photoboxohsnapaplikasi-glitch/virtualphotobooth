@@ -1,0 +1,4 @@
+project_id = "ohsnap-virtualphotobooth"
+
+[functions.virtualphotobooth]
+verify_jwt = false

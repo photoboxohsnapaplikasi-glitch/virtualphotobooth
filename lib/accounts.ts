@@ -160,14 +160,17 @@ export function listOrders(id: string) {
     )
     .all(id, id)
   const totals = db.prepare(
-    'SELECT count(*) AS count, coalesce(sum(length(body)),0) AS bytes FROM assets WHERE key>=? AND key<?',
+    `SELECT count(*) AS count, coalesce(sum(coalesce(r.bytes,length(a.body))),0) AS bytes
+    FROM assets a LEFT JOIN remote_media r ON a.key=r.key WHERE a.key>=? AND a.key<?`,
   )
   return rows.map(({ data, ...rest }) => {
     const o = JSON.parse(String(data)) as Order
+    const stats = totals.get('entries/' + o.event + '/', 'entries/' + o.event + '0')!
     return {
       ...o,
       ...rest,
-      ...totals.get('entries/' + o.event + '/', 'entries/' + o.event + '0'),
+      count: Number(stats.count),
+      bytes: Number(stats.bytes),
     }
   })
 }
