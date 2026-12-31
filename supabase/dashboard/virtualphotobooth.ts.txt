@@ -1,0 +1,324 @@
+// Generated from lib/validation.ts and supabase/functions/virtualphotobooth by node scripts/export-edge.mjs.
+
+// Paste the entire file in the Supabase dashboard editor as index.ts. Do not paste credentials.
+
+import { z } from 'npm:zod@3.25.76'
+
+import { S3Client, GetObjectCommand, PutObjectCommand } from 'npm:@aws-sdk/client-s3@3.1198.0'
+
+export const settingsSchema = z.object({
+  title: z.string().trim().min(1).max(24),
+  highlight: z.string().trim().min(1).max(28),
+  description: z.string().trim().min(1).max(180),
+  whatsapp: z.string().regex(/^(62\d{8,14})?$/),
+  prices: z.array(z.number().int().positive().max(1000000000)).length(4),
+  booking: z.boolean(),
+})
+
+const short = z.string().trim().min(1).max(100)
+export const formSchema = z
+  .object({
+    name: short,
+    phone: z.string().regex(/^(?:\+?62|0)8[0-9]{7,12}$/),
+    email: z.string().email().max(140),
+    address: z.string().trim().min(3).max(350),
+    kind: short,
+    first: short,
+    nick: short,
+    second: z.string().max(100),
+    otherNick: z.string().max(100),
+    place: z.string().trim().min(3).max(350),
+    date: z.string().date(),
+    theme: short,
+    colors: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).length(3),
+    note: z.string().max(800),
+    pack: z.number().int().min(0).max(3),
+    privateAlbum: z.boolean().default(true),
+    agreement: z.literal(true),
+  })
+  .refine(
+    (v) =>
+      !['Pernikahan', 'Lamaran'].includes(v.kind) ||
+      !!(v.second.trim() && v.otherNick.trim()),
+  )
+
+export type Media = { key: string; mime: string; bytes: number; source: string }
+type Interval = { start: number; end: number }
+type Result = { status: number; body: unknown; token?: string; logout?: boolean; media?: Media }
+export type Cloud = {
+  origins: string[]
+  adminEmail: string
+  adminPassword: string
+  rpc: (op: string, p: Record<string, unknown>) => Promise<Result>
+  put: (key: string, mime: string, bytes: Uint8Array) => Promise<Media>
+  read: (m: Media, interval?: Interval) => Promise<Uint8Array>
+}
+class HttpError extends Error {
+  constructor(public status: number) { super('Request rejected') }
+}
+const reject = (status: number): never => { throw new HttpError(status) }
+const uuid = z.string().uuid()
+const password = z.string().min(10).max(128)
+const login = z.object({ admin: z.boolean(), code: z.string().max(160), password })
+const update = z.object({
+  id: uuid, active: z.boolean().optional(), password: password.optional(),
+  paid: z.number().int().nonnegative().max(1e9).optional(),
+  status: z.enum(['Menunggu','Dikonfirmasi','Selesai','Dibatalkan']).optional(),
+})
+const secureHeaders = {
+  'Cache-Control': 'private, no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+}
+const json = (body: unknown, status = 200, headers = new Headers()) => {
+  Object.entries(secureHeaders).forEach(([k,v]) => headers.set(k,v))
+  return Response.json(body, { status, headers })
+}
+const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), n => n.toString(16).padStart(2,'0')).join('')
+const hash = async (s: string | Uint8Array<ArrayBuffer>) => hex(await crypto.subtle.digest('SHA-256',
+  typeof s === 'string' ? new TextEncoder().encode(s) : s))
+async function equalSecret(a: string, b: string) {
+  const [x,y] = await Promise.all([hash(a),hash(b)])
+  let diff = 0
+  for (let i=0;i<x.length;i++) diff |= x.charCodeAt(i)^y.charCodeAt(i)
+  return diff === 0
+}
+async function body(r: Request, limit: number) {
+  if (Number(r.headers.get('Content-Length') || 0)>limit) reject(413)
+  if (!r.body) return new Uint8Array()
+  const reader = r.body.getReader(), parts: Uint8Array[] = []
+  let size = 0
+  try {
+    for (;;) {
+      const item = await reader.read()
+      if (item.done) break
+      size += item.value.byteLength
+      if (size > limit) { await reader.cancel(); reject(413) }
+      parts.push(item.value)
+    }
+  } finally { reader.releaseLock() }
+  const all = new Uint8Array(size)
+  let offset = 0
+  for (const part of parts) { all.set(part, offset); offset += part.length }
+  return all
+}
+async function form(r: Request) {
+  const type = r.headers.get('Content-Type') || ''
+  if (!type.startsWith('multipart/form-data;')) reject(415)
+  const data = await body(r,13_500_000)
+  try { return await new Response(data, {headers:{'Content-Type':type}}).formData() }
+  catch { return reject(400) }
+}
+async function object(r: Request) {
+  if (!r.headers.get('Content-Type')?.startsWith('application/json')) reject(415)
+  const data = await body(r,12000)
+  try { return JSON.parse(new TextDecoder().decode(data)) } catch { return reject(400) }
+}
+async function jpeg(file: FormDataEntryValue | null) {
+  if (!file || typeof file === 'string' || file.type !== 'image/jpeg' || file.size > 10_500_000) return reject(400)
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  if (bytes[0]!==255 || bytes[1]!==216 || bytes[2]!==255) reject(400)
+  return bytes
+}
+async function entryData(f: FormData) {
+  const type = String(f.get('type'))
+  const author = (String(f.get('author') || '').trim().slice(0,45) || 'Tamu')
+  const note = String(f.get('note') || '').trim().slice(0,300)
+  let mime = 'text/plain', ext = 'txt', bytes = new Uint8Array()
+  const file = f.get('file')
+  if (type==='Ucapan') {
+    if (!note) reject(400)
+  } else if (type==='Foto') {
+    bytes = await jpeg(file)
+    mime = 'image/jpeg'; ext = 'jpg'
+  } else if (type==='GIF' || type==='Video' || type==='Suara') {
+    if (!file || typeof file==='string' || !file.size || file.size > (type==='GIF'?5_000_000:12_000_000)) return reject(400)
+    mime = file.type.split(';')[0]
+    const allowed = type==='GIF' ? ['image/gif'] : type==='Video' ?
+      ['video/webm','video/mp4'] : ['audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav']
+    if (!allowed.includes(mime)) reject(400)
+    bytes = new Uint8Array(await file.arrayBuffer())
+    if (type==='GIF' && new TextDecoder().decode(bytes.subarray(0,6))!=='GIF89a') reject(400)
+    ext = mime.split('/')[1].replace('mpeg','mp3')
+  } else reject(400)
+  return { detail: {type,author,note,ext,size:bytes.length,destination:'IDrive e2 (media utama)'}, mime, bytes }
+}
+function checked<T>(schema: z.ZodType<T>, value: unknown): T {
+  const p = schema.safeParse(value)
+  return p.success ? p.data : reject(400)
+}
+function route(r: Request) {
+  return new URL(r.url).pathname.replace(/^\/(?:functions\/v1\/)?virtualphotobooth(?=\/|$)/,'').replace(/\/$/,'')
+}
+function reply(result: Result) {
+  const headers = new Headers()
+  if (result.token) headers.set('Set-Cookie','ohsnap='+result.token+'; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Lax')
+  if (result.logout) headers.set('Set-Cookie','ohsnap=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax')
+  return json(result.body,result.status,headers)
+}
+async function asset(r: Request, media: Media, cloud: Cloud) {
+  const headers = new Headers({...secureHeaders,'Content-Type':media.mime,
+    'Accept-Ranges':'bytes','Content-Security-Policy':"default-src 'none'; sandbox"})
+  const match = r.headers.has('if-range') ? null : r.headers.get('range')?.match(/^bytes=(\d*)-(\d*)$/i)
+  let interval: Interval | undefined
+  if (match && (match[1] || match[2])) {
+    const start = match[1] ? Number(match[1]) : Math.max(0,media.bytes-Number(match[2]))
+    const end = match[1] && match[2] ? Math.min(media.bytes-1,Number(match[2])) : media.bytes-1
+    if (!Number.isSafeInteger(start) || start>end || start>=media.bytes) {
+      headers.set('Content-Range','bytes */'+media.bytes)
+      return new Response(null,{status:416,headers})
+    }
+    interval = {start,end}
+    headers.set('Content-Range','bytes '+start+'-'+end+'/'+media.bytes)
+  }
+  const bytes = await cloud.read(media,interval).catch(()=>reject(503))
+  if (bytes.length!==(interval?interval.end-interval.start+1:media.bytes)) reject(503)
+  return new Response(bytes as Uint8Array<ArrayBuffer>,{status:interval?206:200,headers})
+}
+
+export function createHandler(cloud: Cloud) {
+  return async (r: Request): Promise<Response> => {
+    try {
+      const path = route(r), q = new URL(r.url).searchParams
+      const validMethod = r.method === 'GET' || r.method === 'POST'
+      if (!validMethod) return json({error:true},405)
+      // Vercel rewrites preserve the frontend origin; don't use incoming Host
+      // to authorize mutations. No cross-origin CORS or credentials are exposed.
+      if (r.method==='POST' && !cloud.origins.includes(r.headers.get('Origin') || '')) reject(403)
+      const cookie = /(?:^|;\s*)ohsnap=([0-9a-f]{64})(?:;|$)/.exec(r.headers.get('cookie')||'')?.[1]
+      const session = cookie ? await hash(cookie) : ''
+      const call = (op: string, p: Record<string,unknown> = {}) => cloud.rpc(op,{...p,session})
+      const ip = (r.headers.get('x-forwarded-for') || r.headers.get('cf-connecting-ip') || 'unknown').split(',')[0].trim().slice(0,80)
+      async function rate(key: string, max: number, seconds: number) {
+        const res = await call('rate',{key:await hash('vp:'+key),max,seconds})
+        if (res.status!==200) reject(res.status)
+      }
+      async function put(kind: string, id: string, mime: string, ext: string, bytes: Uint8Array) {
+        return cloud.put('virtualphotobooth/'+kind+'/'+id+'/'+crypto.randomUUID()+'.'+ext,mime,bytes).catch(()=>reject(503))
+      }
+      async function respond(op:string,p:Record<string,unknown>={}) {
+        const result = await call(op,p)
+        return result.media && result.status===200 ? asset(r,result.media,cloud) : reply(result)
+      }
+      if (path==='/api/health' && r.method==='GET') {
+        const res = await call('settings')
+        return json({ok:res.status===200},res.status===200?200:503)
+      }
+      if (path.startsWith('/api/portal/')) {
+        const action = path.slice('/api/portal/'.length)
+        if (r.method==='GET') {
+          if (action==='settings' || action==='dashboard') return respond(action)
+          reject(404)
+        }
+        if (action==='login') {
+          await rate('login-ip:'+ip,50,900)
+          const input = checked(login,await object(r))
+          await rate('login-code:'+input.code.trim().toUpperCase(),12,900)
+          const adminOk = input.admin && await equalSecret(input.code.trim().toLowerCase(),cloud.adminEmail.toLowerCase()) &&
+            await equalSecret(input.password,cloud.adminPassword)
+          return respond('login',{...input,adminOk})
+        }
+        if (action==='logout') return respond('logout')
+        if (action==='settings') return respond('settings_set',{data:checked(settingsSchema,await object(r))})
+        if (action==='customer') return respond('customer',{data:checked(update,await object(r))})
+        reject(404)
+      }
+      if (path==='/api/order') {
+        if (r.method==='GET') return respond('order',{id:checked(uuid,q.get('id')),proof:q.has('proof')})
+        await rate('order-ip:'+ip,30,60)
+        const f = await form(r)
+        const img = await jpeg(f.get('image'))
+        if (f.has('id')) {
+          const id = checked(uuid,f.get('id'))
+          const eligible = await call('proof_check',{id})
+          if (eligible.status!==200) return reply(eligible)
+          return respond('proof_set',{id,media:await put('proof',id,'image/jpeg','jpg',img)})
+        }
+        let raw: unknown
+        try { raw = JSON.parse(String(f.get('data'))) } catch { reject(400) }
+        const data = checked(formSchema,raw)
+        const requestId = checked(uuid,f.get('requestId')), secret = checked(password,f.get('password'))
+        const price = Number(f.get('price'))
+        if (!Number.isSafeInteger(price) || price<=0 || f.get('mode')!=='live') reject(409)
+        const fingerprint = await hash(JSON.stringify([data,price,await hash(img)]))
+        const input = {data,requestId,password:secret,price,fingerprint}
+        const before = await call('booking_check',input)
+        if (before.status!==202) return reply(before)
+        const media = await put('cover',requestId,'image/jpeg','jpg',img)
+        return respond('booking_create',{...input,media})
+      }
+      if (path==='/api/event') {
+        if (r.method==='GET') {
+          const file = q.get('file')||''
+          if (file && file!=='cover' && !/^\d{13}-[a-f0-9-]{36}$/.test(file)) reject(400)
+          return respond('event',{id:checked(uuid,q.get('id')),file,owner:q.has('owner'),summary:q.get('summary')==='1'})
+        }
+        await rate('guest-ip:'+ip,150,60)
+        const f = await form(r), id = checked(uuid,f.get('id'))
+        await rate('event:'+id,240,60)
+        const eligible = await call('entry_check',{id})
+        if (eligible.status!==200) return reply(eligible)
+        const {detail,mime,bytes} = await entryData(f)
+        const key = String(9999999999999-Date.now())+'-'+crypto.randomUUID()
+        const media = bytes.length ? await put('entry',id,mime,detail.ext,bytes) : null
+        return respond('entry_create',{id,key,detail,media})
+      }
+      return json({error:true},404)
+    } catch (error) {
+      return json({error:true},error instanceof HttpError ? error.status : 503)
+    }
+  }
+}
+
+declare const Deno: { env: { get: (key: string)=>string|undefined }; serve: (handler: (r: Request)=>Promise<Response>)=>void }
+const required = (k: string) => {
+  const v = Deno.env.get(k)
+  if (!v) throw Error('Missing server configuration: '+k)
+  return v
+}
+const projectUrl = required('SUPABASE_URL')
+const role = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ||
+  JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default
+if (typeof role!=='string' || !role) throw Error('Missing server-side Supabase key')
+const endpoint = required('IDRIVE_ENDPOINT').replace(/\/$/,'')
+if (!endpoint.startsWith('https://') || new URL(endpoint).origin!==endpoint) throw Error('Invalid e2 endpoint')
+const region = required('IDRIVE_REGION'), bucket = required('IDRIVE_BUCKET')
+const source = JSON.stringify([endpoint,region,bucket])
+const s3 = new S3Client({
+  endpoint,region,forcePathStyle:true,requestChecksumCalculation:'WHEN_REQUIRED',maxAttempts:2,
+  credentials:{accessKeyId:required('IDRIVE_ACCESS_KEY_ID'),secretAccessKey:required('IDRIVE_SECRET_ACCESS_KEY')},
+})
+const origins = required('APP_ORIGINS').split(',').map(s=>s.trim())
+if (origins.some(s=>!s.startsWith('https://') || new URL(s).origin!==s)) throw Error('Invalid APP_ORIGINS')
+const adminEmail = required('ADMIN_EMAIL')
+const adminPassword = required('ADMIN_PASSWORD')
+if (adminPassword.length<10 || adminPassword.length>128) throw Error('Invalid admin password length')
+
+Deno.serve(createHandler({
+  origins,adminEmail,adminPassword,
+  async rpc(op,p) {
+    const response = await fetch(projectUrl+'/rest/v1/rpc/vp_dispatch',{
+      method:'POST',headers:{apikey:role,...(role.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+role}),'Content-Type':'application/json'},
+      body:JSON.stringify({op,p}),signal:AbortSignal.timeout(20000),
+    })
+    if (!response.ok) throw Error('Database request failed')
+    return response.json()
+  },
+  async put(key,mime,bytes):Promise<Media> {
+    await s3.send(new PutObjectCommand({Bucket:bucket,Key:key,ContentType:mime,Body:bytes}),
+      {abortSignal:AbortSignal.timeout(45000)})
+    return {key,mime,bytes:bytes.length,source}
+  },
+  async read(m,interval) {
+    if (m.source!==source || !m.key.startsWith('virtualphotobooth/') ||
+      !Number.isSafeInteger(m.bytes) || m.bytes<=0 || m.bytes>12_000_000) throw Error('Invalid media reference')
+    const res = await s3.send(new GetObjectCommand({Bucket:bucket,Key:m.key,
+      Range:interval?'bytes='+interval.start+'-'+interval.end:undefined}),{abortSignal:AbortSignal.timeout(45000)})
+    const expected = interval?interval.end-interval.start+1:m.bytes
+    if (!res.Body || res.ContentLength!==expected || (interval && res.ContentRange!=='bytes '+interval.start+'-'+interval.end+'/'+m.bytes)) {
+      if (res.Body && 'destroy' in res.Body) res.Body.destroy()
+      throw Error('Invalid media response')
+    }
+    return res.Body.transformToByteArray()
+  },
+}))

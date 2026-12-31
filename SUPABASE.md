@@ -17,6 +17,8 @@ Deploy fungsi virtualphotobooth dari root repository dengan Supabase CLI terbaru
 
     supabase functions deploy virtualphotobooth --project-ref PROJECT_REF_BARU --no-verify-jwt
 
+Alternatif tanpa CLI: buka Edge Functions → Deploy a new function → Via Editor. Beri nama **virtualphotobooth**, ganti seluruh isi index.ts dengan [file gabungan untuk dashboard](supabase/dashboard/virtualphotobooth.ts.txt) (klik Raw, salin semuanya), lalu deploy. Pada detail fungsi ini, nonaktifkan Verify JWT/Verify JWT with legacy secret; jangan mengubah konfigurasi fungsi lain. File gabungan dibuat dari sumber yang sama dengan menjalankan node scripts/export-edge.mjs. Jangan memasukkan kredensial ke editor.
+
 Entry point ada di supabase/functions/virtualphotobooth/index.ts. JWT gateway sengaja tidak diwajibkan karena login menggunakan kode booking dan sandi serta QR tamu publik. Fungsi tetap memeriksa cookie sesi, izin per acara, origin dan batas permintaan. Kunci server Supabase terpasang oleh platform.
 
 Di Edge Functions → Secrets Supabase, masukkan variabel berikut. Jangan simpan credential dalam GitHub, variabel VITE_, screenshot atau chat.
