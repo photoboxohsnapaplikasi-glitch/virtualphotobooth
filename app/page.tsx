@@ -1,4 +1,5 @@
 import './wedding.css'
+import { printLayout } from './print-layout'
 import { useState, useEffect, useRef, type KeyboardEvent, type TouchEvent } from 'react'
 import {
   ArrowRight,
@@ -31,9 +32,7 @@ const slides = [
 const smallPhoto = (src: string) => src.replace('/photos/', '/photos/preview/')
 
 function PrintLayouts() {
-  const shots = slides.map(({ src }) =>
-    src === coverPhoto.src ? coverPhoto : { src: smallPhoto(src) },
-  )
+  const shots = slides.map(({ src }) => smallPhoto(src))
   const samples = [[3], [0, 1], [1, 2, 3], [2, 3, 0, 1]]
   return (
     <section className="layouts" id="format" aria-labelledby="formatTitle">
@@ -43,16 +42,30 @@ function PrintLayouts() {
           <p>Pilih contoh untuk membuka demo.</p>
         </div>
         <div className="samples">
-          {samples.map((frames) => (
-            <a key={frames.length} href={path('demo') + '?layout=' + frames.length}>
-              <span className={'layoutSample slots' + frames.length} aria-hidden="true">
-                {frames.map((index) => (
-                  <img key={index} {...shots[index]} decoding="async" alt="" />
+          {samples.map((frames) => {
+            const { w, h, cols, pad, gap, footer } = printLayout(frames.length)
+            return (
+              <a key={frames.length} href={path('demo') + '?layout=' + frames.length}>
+                <span
+                  className="layoutSample"
+                  aria-hidden="true"
+                  style={{
+                    aspectRatio: w + ' / ' + h,
+                    gridTemplateColumns: 'repeat(' + cols + ', minmax(0, 1fr))',
+                    padding: 'calc(var(--sample-height) * ' + (pad / h) + ')',
+                    gap: 'calc(var(--sample-height) * ' + (gap / h) + ')',
+                    gridTemplateRows: 'repeat(' + (frames.length / cols) + ', minmax(0, 1fr)) ' + 'calc(var(--sample-height) * ' + ((footer - pad - gap) / h) + ')',
+                  }}
+                >
+                  {frames.map((index) => (
+                    <img key={index} src={shots[index]} decoding="async" alt="" />
                 ))}
+                <span className="sampleSignature">OhSnap!</span>
               </span>
               {frames.length} foto
             </a>
-          ))}
+            )
+          })}
         </div>
       </div>
     </section>
@@ -296,21 +309,25 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
         <PrintLayouts />
         <section id="cara-kerja" className="wrap section introGuide">
           <div className="guidePhoto" ref={guide.ref}>
-            {guide.visible && <img src={photos[5]} decoding="async" alt={labels[5]} />}
+            <a className="sampleAlbum" href={path('demo')} aria-label="Buka contoh buku tamu">
+              <span className="albumLabel">Buku tamu</span>
+              <span className="albumPicture">
+                {guide.visible && <img src={photos[5]} decoding="async" alt={labels[5]} />}
+              </span>
+              <span className="albumName">Nara &amp; Arka</span>
+              <span className="albumSample">Contoh sampul</span>
+            </a>
           </div>
           <div>
-            <div className="eyebrow">Cara kerja</div>
-            <h2>
-              Dari tamu, <em>untuk kalian.</em>
-            </h2>
+            <h2>Dari tamu, untuk kalian.</h2>
             {[
               [
                 'Bagikan kode QR',
-                'Cetak kode QR dari dashboard untuk meja tamu atau sisipkan tautannya di undangan. Tamu bisa langsung membukanya tanpa instal aplikasi.',
+                'Cetak QR dari dashboard untuk meja tamu atau bagikan tautannya lewat undangan. Tamu tak perlu instal aplikasi.',
               ],
               [
                 'Biarkan tamu bercerita',
-                'Tamu bisa berfoto dengan bingkai acara kalian, membuat GIF, merekam video atau pesan suara, dan menulis ucapan dari HP.',
+                'Lewat HP, tamu bisa berfoto dengan bingkai acara, membuat GIF, merekam video, pesan suara, dan menulis ucapan.',
               ],
               [
                 'Buka album berdua',
@@ -332,16 +349,14 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
         </section>
         <section className="tint" id="galeri">
           <div className="wrap section">
-            <div className="eyebrow">Galeri inspirasi</div>
-            <h2>
-              Cerita di setiap <em>bingkai.</em>
-            </h2>
+            <h2>Cerita di setiap bingkai.</h2>
             <div className="gallery" ref={gallery.ref}>
-              {[1, 2, 3, 4].map((i) => (
+              {[2, 1, 3, 4].map((i) => (
                 <button key={i} onClick={() => zoom(i)} aria-label={labels[i]}>
                   {gallery.visible && (
-                    <img decoding="async" src={photos[i]} alt={labels[i]} />
+                    <img decoding="async" src={photos[i]} alt="" />
                   )}
+                  <span className="galleryCaption">{labels[i]}</span>
                 </button>
               ))}
             </div>

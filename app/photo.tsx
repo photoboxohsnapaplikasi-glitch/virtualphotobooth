@@ -1,3 +1,4 @@
+import { printLayout as layout } from './print-layout'
 import { useEffect, useState, useRef } from 'react'
 import {
   Camera,
@@ -40,18 +41,6 @@ function draw(
     w,
     h,
   )
-}
-function layout(n: number) {
-  const cols = n === 4 ? 2 : 1,
-    w = n === 3 ? 660 : 1000,
-    pad = 30,
-    gap = 20,
-    pw = (w - pad * 2 - gap * (cols - 1)) / cols,
-    ph = n === 1 ? 1070 : n === 2 ? 645 : n === 3 ? 400 : 495
-  const rows = n / cols,
-    footer = n === 3 ? 158 : 205,
-    h = pad + rows * ph + (rows - 1) * gap + footer
-  return { cols, w, pad, gap, pw, ph, h, footer }
 }
 // Keep the studio preview and exported JPEG on the same pixel grid.
 async function makeStamp(album: Album, color: string, count: number) {
