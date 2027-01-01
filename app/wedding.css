@@ -24,9 +24,6 @@
 .welcome h1 em {
   letter-spacing: -.028em;
 }
-.landing .eyebrow {
-  letter-spacing: .11em;
-}
 .landing .cta {
   gap: clamp(18px, 2vw, 32px);
 }
@@ -556,5 +553,373 @@ footer .wrap > span {
   }
   .offers ul {
     padding: 0 0 12px;
+  }
+}
+
+/* The home page is a printed keepsake: blush paper, layered photographs,
+   and one expressive invitation before the utility footer. */
+.landing {
+  --wash: #fff3f8;
+}
+.landing .welcome {
+  background: white;
+  column-gap: 3%;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+}
+.landing .welcomeCopy {
+  padding-bottom: 20px;
+}
+.landing .welcome h1 {
+  margin-top: 0;
+  font-size: min(7.7vw, 116px);
+}
+.landing .welcomeCopy .heroProduct {
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 650;
+  margin-bottom: 10px;
+}
+.landing .visual {
+  background: var(--sky);
+  padding: clamp(12px, 1.6vw, 24px) clamp(10px, 1.6vw, 24px) 4px;
+}
+.landing .portrait .primary {
+  border: 5px solid white;
+  width: 86%;
+}
+.landing .filmstrip {
+  right: 2%;
+  transform: rotate(5deg);
+}
+.landing .pagination {
+  width: 100%;
+  padding-inline: 4px;
+}
+.landing .pagination button:last-child {
+  margin-right: 0;
+}
+.landing .cta .btn {
+  gap: 8px;
+}
+.landing .layouts {
+  background: white;
+  border-block: 1px solid var(--line);
+}
+.layouts .wrap {
+  padding-block: clamp(24px, 3vw, 44px);
+}
+.layouts h2 {
+  font-size: clamp(34px, 3.35vw, 48px);
+}
+.samples {
+  width: 66%;
+  gap: clamp(6px, 1vw, 16px);
+}
+.samples a {
+  flex: 1 1 0;
+  background: var(--faint);
+  min-width: 0;
+  padding: 16px 4px 12px;
+  border-radius: 4px;
+}
+.samples a:is(:hover, :focus-visible) {
+  background: var(--sky);
+}
+.layoutSample {
+  --sample-height: clamp(72px, 8.4vw, 124px);
+}
+.section h2 {
+  margin-top: 0;
+  margin-bottom: 28px;
+}
+.guidePhoto {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr);
+  background: var(--sky);
+  min-height: 0;
+  gap: clamp(7px, 1.3vw, 20px);
+  padding: clamp(12px, 2.8vw, 40px);
+  align-items: center;
+}
+.sampleAlbum {
+  width: 100%;
+  padding: clamp(12px, 1.6vw, 24px);
+  border-left: 4px solid #d97d9c;
+  gap: clamp(10px, 1.5vw, 20px);
+}
+.albumName {
+  font-size: clamp(24px, 3vw, 42px);
+  overflow-wrap: anywhere;
+}
+.guestKeepsake {
+  min-width: 0;
+  display: grid;
+  gap: clamp(12px, 1.7vw, 24px);
+  margin-block: 16px;
+}
+.guestSnapshot {
+  background: white;
+  transform: rotate(4deg);
+  padding: 7px 7px 9px;
+  box-shadow: 2px 8px 20px #38281e1c;
+}
+.guestSnapshotPicture {
+  aspect-ratio: 1.15;
+  background: var(--line);
+}
+.guestSnapshot img {
+  width: 100%;
+  height: 100%;
+}
+.guestSnapshot span, .guestNote span {
+  color: var(--body);
+  font-size: 12px;
+  display: block;
+}
+.guestSnapshot span {
+  margin-top: 6px;
+  text-align: center;
+}
+.guestNote {
+  background: #fffdfb;
+  padding: clamp(10px, 1.5vw, 20px);
+  transform: rotate(-2deg);
+  box-shadow: 2px 8px 20px #38281e1c;
+}
+.guestNote p {
+  font: italic 550 clamp(17px, 1.9vw, 25px)/1.12 var(--display);
+  margin-top: 9px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.step {
+  align-items: flex-start;
+  gap: 18px;
+  padding: 18px 0;
+}
+.step .stepIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--faint);
+  color: var(--accent);
+  flex: 0 0 44px;
+}
+.guideCopy .textlink {
+  margin-top: 8px;
+}
+.galleryHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin-bottom: 24px;
+}
+.galleryHeading h2 {
+  margin: 0;
+}
+.galleryHeading .galleryLink {
+  margin: 0;
+}
+.gallery {
+  grid-template-rows: repeat(2, minmax(0, 260px));
+  gap: clamp(12px, 1.3vw, 20px);
+}
+.gallery button {
+  background: #fff;
+  padding: 8px;
+}
+.gallery img {
+  inset: 8px 8px 44px;
+  width: calc(100% - 16px);
+  height: calc(100% - 52px);
+}
+.galleryCaption {
+  background: white;
+  bottom: 0;
+  left: 8px;
+  right: 8px;
+  max-width: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  padding: 4px 1px;
+}
+.galleryCaption svg {
+  color: var(--accent);
+}
+.offers {
+  border: 1px solid var(--line);
+}
+.offers article {
+  padding: 28px clamp(16px, 2vw, 30px);
+}
+.offers article:last-child {
+  background: var(--faint);
+}
+.offers h3 {
+  font: 550 clamp(28px, 3vw, 42px)/1.05 var(--display);
+}
+.offers strong {
+  font-size: clamp(24px, 2.3vw, 36px);
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+.offers ul {
+  padding-top: 12px;
+}
+.extras {
+  background: var(--faint);
+  padding: 18px clamp(16px, 2vw, 28px);
+}
+.closingInvitation {
+  background: var(--deep);
+  color: white;
+}
+.closingInvitation .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-block: clamp(44px, 5vw, 76px);
+}
+.closingInvitation h2 {
+  font: 500 clamp(40px, 5vw, 72px)/1 var(--display);
+  letter-spacing: -.025em;
+}
+.closingInvitation h2 em {
+  font-style: italic;
+  color: var(--pink);
+}
+.closingInvitation p {
+  color: white;
+  margin-top: 13px;
+}
+.invitationActions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.invitationActions .btn {
+  color: var(--deep);
+  border-color: white;
+  border-radius: 7px;
+}
+.invitationActions .btn:hover {
+  color: var(--deep);
+  background: var(--sky);
+}
+.invitationActions .textlink {
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.closingInvitation :focus-visible {
+  outline-color: white;
+}
+.landing footer {
+  background: white;
+}
+@media (max-width: 1100px) and (min-width: 781px) {
+  .guidePhoto {
+    padding: 15px;
+    gap: 10px;
+  }
+  .guestNote p {
+    font-size: 17px;
+  }
+}
+@media (max-width: 780px) {
+  .landing .welcomeCopy {
+    padding-bottom: 0;
+  }
+  .landing .welcome h1 {
+    font-size: min(17vw, 94px);
+  }
+  .landing .welcome h1.longTitle {
+    font-size: min(12.5vw, 70px);
+  }
+  .landing .visual {
+    margin-top: 18px;
+    padding: 12px 12px 3px;
+  }
+  .landing .portrait {
+    margin-top: 0;
+  }
+  .landing .portrait .primary {
+    border-width: 4px;
+  }
+  .layouts .wrap {
+    gap: 14px;
+  }
+  .samples {
+    width: 100%;
+    gap: 5px;
+  }
+  .samples a {
+    padding: 10px 0 8px;
+    font-size: 13px;
+  }
+  .layoutSample {
+    --sample-height: clamp(60px, 18vw, 100px);
+  }
+  .section {
+    padding-block: 48px;
+  }
+  .section h2 {
+    margin-bottom: 24px;
+  }
+  .guidePhoto {
+    padding: 23px 17px;
+    gap: 13px;
+    margin-bottom: 26px;
+  }
+  .sampleAlbum {
+    max-width: 260px;
+    padding: 14px 12px;
+  }
+  .guestKeepsake {
+    max-width: 180px;
+  }
+  .galleryHeading {
+    margin-bottom: 16px;
+  }
+  .galleryHeading h2 {
+    margin: 0;
+  }
+  .gallery {
+    grid-template-rows: auto;
+    gap: 10px;
+  }
+  .gallery button {
+    aspect-ratio: .85;
+  }
+  .gallery button:first-child {
+    aspect-ratio: 1.13;
+  }
+  .gallery button:last-child {
+    aspect-ratio: 1.42;
+  }
+  .closingInvitation .wrap {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+  .invitationActions {
+    align-items: flex-start;
+  }
+}
+@media (max-width: 560px) {
+  .offers article {
+    padding: 22px 18px;
+  }
+  .extras {
+    padding: 16px;
   }
 }

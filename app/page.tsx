@@ -10,6 +10,10 @@ import {
   Check,
   Plus,
   MessageCircle,
+  Camera,
+  ScanLine,
+  BookOpen,
+  ArrowUpRight,
 } from 'lucide-react'
 import { Logo, photos, labels, Modal, money, packs, wa } from './shared'
 import { coverPhoto, path, service, config } from './paths'
@@ -59,11 +63,11 @@ function PrintLayouts() {
                 >
                   {frames.map((index) => (
                     <img key={index} src={shots[index]} decoding="async" alt="" />
-                ))}
-                <span className="sampleSignature">OhSnap!</span>
-              </span>
-              {frames.length} foto
-            </a>
+                  ))}
+                  <span className="sampleSignature">OhSnap!</span>
+                </span>
+                {frames.length} foto
+              </a>
             )
           })}
         </div>
@@ -293,14 +297,14 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
       <main id="isi" tabIndex={-1} onClick={() => toggle(false)}>
         <section className="wrap welcome">
           <div className="welcomeCopy">
-            <div className="eyebrow">Virtual Photobooth</div>
             <h1 className={config.title.length > 15 || config.highlight.length > 17 ? 'longTitle' : undefined}>
               {config.title}{' '}
               <em>{config.highlight}</em>
             </h1>
+            <p className="heroProduct">Virtual Photobooth</p>
             <p>{config.description}</p>
             <div className="cta">
-              <a className="btn sun" href={service('booking')}>Pesan photobooth</a>
+              <a className="btn sun" href={service('booking')}>Pesan photobooth <ArrowRight size={18} aria-hidden="true" /></a>
               <a className="textlink" href={path('demo')}>Coba buku tamu</a>
             </div>
           </div>
@@ -317,9 +321,21 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
               <span className="albumName">Nara &amp; Arka</span>
               <span className="albumSample">Contoh sampul</span>
             </a>
+            <div className="guestKeepsake" role="group" aria-label="Ilustrasi isi buku tamu">
+              <div className="guestSnapshot">
+                <div className="guestSnapshotPicture">
+                  {guide.visible && <img src={smallPhoto(photos[1])} decoding="async" alt={labels[1]} />}
+                </div>
+                <span>Foto tamu</span>
+              </div>
+              <div className="guestNote">
+                <span>Contoh ucapan</span>
+                <p>Semoga kebahagiaan hari ini selalu kalian kenang.</p>
+              </div>
+            </div>
           </div>
-          <div>
-            <h2>Dari tamu, untuk kalian.</h2>
+          <div className="guideCopy">
+            <h2>Dari tamu, <em>untuk kalian.</em></h2>
             {[
               [
                 'Bagikan kode QR',
@@ -333,34 +349,42 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
                 'Buka album berdua',
                 'Setelah acara, putar lagi tawa sahabat, baca doa keluarga, dan unduh momen favorit kalian.',
               ],
-            ].map(([h, b], i) => (
-              <div className="step" key={h}>
-                <span>0{i + 1}</span>
-                <div>
-                  <h3>{h}</h3>
-                  <p>{b}</p>
+            ].map(([h, b], i) => {
+              const StepIcon = [ScanLine, Camera, BookOpen][i]
+              return (
+                <div className="step" key={h}>
+                  <span className="stepIcon">
+                    <StepIcon size={25} strokeWidth={1.5} aria-hidden="true" />
+                    <span className="srOnly">Langkah {i + 1}</span>
+                  </span>
+                  <div>
+                    <h3>{h}</h3>
+                    <p>{b}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
             <a className="textlink" href={path('demo')}>
-              Buka demo buku tamu
+              Buka demo buku tamu <ArrowRight size={17} aria-hidden="true" />
             </a>
           </div>
         </section>
         <section className="tint" id="galeri">
           <div className="wrap section">
-            <h2>Cerita di setiap bingkai.</h2>
+            <div className="galleryHeading">
+              <h2>Cerita di setiap <em>bingkai.</em></h2>
+              <a className="textlink galleryLink" href="#format">Pilih format untuk fotomu <ArrowRight size={18} aria-hidden="true" /></a>
+            </div>
             <div className="gallery" ref={gallery.ref}>
               {[2, 1, 3, 4].map((i) => (
                 <button key={i} onClick={() => zoom(i)} aria-label={labels[i]}>
                   {gallery.visible && (
                     <img decoding="async" src={photos[i]} alt="" />
                   )}
-                  <span className="galleryCaption">{labels[i]}</span>
+                  <span className="galleryCaption">{labels[i]}<ArrowUpRight size={16} aria-hidden="true" /></span>
                 </button>
               ))}
             </div>
-            <a className="textlink galleryLink" href="#format">Pilih format untuk fotomu</a>
           </div>
         </section>
         <section className="wrap section" id="paket">
@@ -391,7 +415,7 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
                   ))}
                 </ul>
                 <a
-                  className="btn outline"
+                  className={'btn ' + (i === packs.length - 1 ? 'sun' : 'outline')}
                   href={service('booking') + '?paket=' + i}
                 >
                   Pilih paket {pack.name}
@@ -416,7 +440,6 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
         </section>
         <section className="wrap section answers" id="faq">
           <div>
-            <div className="eyebrow">FAQ</div>
             <h2>Seputar <em>buku tamu.</em></h2>
           </div>
           <div>
@@ -429,6 +452,18 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
                 <p>{a}</p>
               </details>
             ))}
+          </div>
+        </section>
+        <section className="closingInvitation">
+          <div className="wrap">
+            <div>
+              <h2>Simpan cerita <em>hari istimewamu.</em></h2>
+              <p>Sesuaikan buku tamu digital dengan acara kalian.</p>
+            </div>
+            <div className="invitationActions">
+              <a className="btn" href={service('booking')}>Mulai pemesanan <ArrowRight size={18} aria-hidden="true" /></a>
+              <a className="textlink" href={path('demo')}>Jelajahi demo</a>
+            </div>
           </div>
         </section>
       </main>
