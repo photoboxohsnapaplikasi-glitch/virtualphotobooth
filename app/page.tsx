@@ -312,6 +312,7 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
         </section>
         <PrintLayouts />
         <section id="cara-kerja" className="wrap section introGuide">
+          <h2 className="guideTitle">Dari tamu, <em>untuk kalian.</em></h2>
           <div className="guidePhoto" ref={guide.ref}>
             <a className="sampleAlbum" href={path('demo')} aria-label="Buka contoh buku tamu">
               <span className="albumLabel">Buku tamu</span>
@@ -335,7 +336,6 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
             </div>
           </div>
           <div className="guideCopy">
-            <h2>Dari tamu, <em>untuk kalian.</em></h2>
             {[
               [
                 'Bagikan kode QR',
@@ -398,14 +398,16 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
           <div className="offers" aria-busy={settings === 'pending'}>
             {packs.map((pack, i) => (
               <article key={i}>
-                <h3>{pack.name}</h3>
-                {settings === 'ready' ? (
-                  <strong>{money(pack.price)}</strong>
-                ) : (
-                  <p className="priceStatus">
-                    {settings === 'pending' ? 'Memuat harga…' : 'Harga belum tersedia'}
-                  </p>
-                )}
+                <div className="offerHeading">
+                  <h3>{pack.name}</h3>
+                  {settings === 'ready' ? (
+                    <strong>{money(pack.price)}</strong>
+                  ) : (
+                    <p className="priceStatus">
+                      {settings === 'pending' ? 'Memuat harga…' : 'Harga belum tersedia'}
+                    </p>
+                  )}
+                </div>
                 <ul>
                   {pack.features.map((f) => (
                     <li key={f}>
