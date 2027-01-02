@@ -1,5 +1,57 @@
 import { useEffect, useState, useRef } from 'react'
 import { Camera, Video, Mic, Square, Upload } from './icons'
+// Visualize the already-authorized stream without playing it back through the speaker.
+function VoiceLevel({ stream }: { stream: MediaStream }) {
+  const view = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = view.current
+    const ctx = canvas?.getContext('2d')
+    if (
+      !canvas ||
+      !ctx ||
+      !window.AudioContext ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return
+    let context: AudioContext | undefined
+    let frame = 0
+    try {
+      context = new AudioContext()
+      const analyser = context.createAnalyser()
+      analyser.fftSize = 1024
+      context.createMediaStreamSource(stream).connect(analyser)
+      const samples = new Uint8Array(analyser.fftSize)
+      const levels = new Float32Array(40)
+      let last = -50
+      function update(now: number) {
+        frame = requestAnimationFrame(update)
+        if (now - last < 50 || !ctx || !canvas) return
+        last = now
+        analyser.getByteTimeDomainData(samples)
+        let peak = 0
+        for (const sample of samples)
+          peak = Math.max(peak, Math.abs(sample - 128))
+        levels.copyWithin(0, 1)
+        levels[levels.length - 1] = Math.min(1, peak / 70)
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        ctx.fillStyle = '#a21b54'
+        levels.forEach((level, i) => {
+          const height = 6 + level * 94
+          ctx.fillRect(12 * i, 52 - height / 2, 7, height)
+        })
+      }
+      update(0)
+    } catch {
+      /* Recording is still available when audio analysis isn't supported. */
+    }
+    return () => {
+      cancelAnimationFrame(frame)
+      void context?.close().catch(() => {})
+    }
+  }, [stream])
+  return <canvas width={480} height={104} ref={view} aria-hidden="true" />
+}
+
 export function Recorder({
   demo,
   video,
@@ -152,7 +204,14 @@ export function Recorder({
         {video && !['ready', 'rec'].includes(state) ? (
           <Video size={60} />
         ) : (
-          !video && <Mic size={60} />
+          !video && (
+            <div className="voiceMeter">
+              <Mic size={60} />
+              {state === 'rec' && stream.current && (
+                <VoiceLevel stream={stream.current} />
+              )}
+            </div>
+          )
         )}
       </div>
       <p aria-live="polite">

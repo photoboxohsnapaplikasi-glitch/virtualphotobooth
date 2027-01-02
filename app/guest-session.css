@@ -790,3 +790,101 @@
   color: white;
   background: var(--accent);
 }
+
+/* Florals frame the book, leaving the paper and all controls clear. */
+.theatre {
+  background: radial-gradient(ellipse at 52% 39%,#fff 6%, #fff3f2 54%, #efd4db);
+}
+.theatre .gardenStart,.theatre .gardenEnd {
+  width:clamp(200px, 32vw, 560px);
+  left:-4%;bottom:-5%;
+  transform:rotate(2deg);
+  filter: drop-shadow(2px 5px 4px #7827451d);
+}
+.theatre .gardenEnd {
+  inset:-5% -3% auto auto;
+  transform:rotate(181deg);
+}
+.theatre .petalFall {opacity:.68;}
+.theatre .guestBook { z-index:2; }
+.inscription {
+  position:relative;
+  background-image:linear-gradient(to right,#e4d3c9,#fffaf2 5%, #fffefa 19%, #fffefa 94%, #fff9ef);
+}
+.silkMarker{
+  position:absolute;top:0;right:7%;
+  width:25px;height:60px;
+  background:linear-gradient(90deg,#0002,#fff3 30%,#fff0 60%,#0002),var(--ribbon);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);
+}
+.isReady .silkMarker { animation:fallMarker .52s ease-out; transform-origin:top; }
+@keyframes fallMarker {from{transform:scaleY(.46)}}
+.inscription .guestSignature {position:relative; margin-block:12px 19px;}
+.flow.guestFlow .inscription .guestSignature input {
+  font:400 clamp(2rem,3vw,2.5rem)/1.24 Invitation,Wedding,serif;
+  padding:5px 8px;
+  caret-color:var(--accent);
+  color:#72223e;
+  border-bottom:1px dashed #ae9684;
+}
+.flow.guestFlow .guestSignature input::placeholder {
+  font:italic 500 1.35rem/1.25 Wedding,serif;
+}
+.guestSignature .inkTrace {width:44%; bottom:-17px; right:5%; color:#be3366;}
+.guestSignature .inkTrace path {animation-delay:0s; animation-duration:.63s;}
+.flow.guestFlow .inscription .signed input { border-color:transparent; }
+.inscription .guestSignature input:focus { box-shadow:none; outline:1px solid #b8496c; outline-offset:3px; }
+.inscription .btn { transition:opacity .2s,transform .2s,background-color .2s; }
+.inscription .btn svg { transition:transform .25s ease; }
+.inscription .btn:enabled svg { transform:translateX(4px); }
+.guestFlow .inscription .buttons {gap:0 14px;flex-wrap:wrap;}
+.inscription .replayBook { font-size: .82rem; color:var(--body); gap:5px; }
+.guestDesk .sessionProgress li { position:relative; border-color:var(--stroke); }
+.sessionProgress .reached::before {
+  content:'';position:absolute; inset:-3px 0 auto;height:3px;
+  transform-origin:left; background:var(--accent);
+}
+.sessionProgress [aria-current]::before {animation:nextPage .36s ease-out;}
+@keyframes nextPage {from{transform:scaleX(0)}}
+.templateChooser .templates button {transition:background-color .2s,border-color .2s;}
+.templateChooser .samplePaper .photoprint {
+  animation:setPrint .34s cubic-bezier(.2,.8,.24,1) backwards;
+  transition:transform .24s ease, background-color .24s ease;
+}
+.templateChooser .templates button:nth-child(2) .photoprint {animation-delay:.055s}
+.templateChooser .templates button:nth-child(3) .photoprint {animation-delay:.11s}
+@keyframes setPrint {from {transform:translateY(-12%) rotate(-8deg);opacity:.32}}
+.viewfinder strong {animation:countPose .85s ease-out both;}
+@keyframes countPose {from{transform:scale(.8);opacity:0} 18%,72% {opacity:1;transform:scale(1)} to{opacity:.3;transform:scale(1.08)}}
+.cameraExposure{
+  position:absolute;inset:0;
+  opacity:0;background:#fff6ee;
+  animation:expose .38s ease-out;
+}
+@keyframes expose {from{opacity:.65}}
+.guestStudio .shot img { animation:developPose .38s ease-out; }
+@keyframes developPose {from {opacity:.25;transform:scale(1.055)}}
+.messagePane {animation:turnNote .32s cubic-bezier(.2,.7,.23,1);}
+@keyframes turnNote {from {transform:translateX(10px);opacity:.38}}
+.voiceMeter { display:flex; align-items:center; justify-content:center; gap:15px; width:100%; }
+.voiceMeter canvas {width:min(60%,235px);height:auto;}
+.delivery .exhibit {position:relative;}
+.delivery .exhibit .petalFall {opacity:.75;}
+.flow.guestFlow .delivery .printer img {animation-timing-function:cubic-bezier(.3,.09,.31,1);}
+@media(max-width:1050px) {
+  .theatre .gardenStart { left:-7%;bottom:-3%; }
+  .theatre .gardenEnd { right:-6%;top:-3%; }
+  .silkMarker{width:18px;height:43px;}
+}
+@media(max-width:730px) {
+  .theatre .gardenStart,.theatre .gardenEnd {width:clamp(160px,51vw,270px);}
+  .theatre .gardenStart{bottom:-2%;left:-8%;}
+  .theatre .gardenEnd{top:-2%;right:-8%;}
+  .guestBook .inscription { padding:26px 7% 18px; }
+  .guestBook .inscription .buttons {gap:0 12px;}
+  .guestBook .inscription .textlink {font-size:.8rem;}
+  .inscription .bookPortrait {height:112px;width:105px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .guestFlow .replayBook, .voiceMeter canvas {display:none;}
+}

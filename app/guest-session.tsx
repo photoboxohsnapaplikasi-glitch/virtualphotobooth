@@ -1,4 +1,5 @@
 import './guest-session.css'
+import { Bouquet, Ink, Petals } from './stationery'
 import {
   useEffect,
   useLayoutEffect,
@@ -58,6 +59,7 @@ function Book({
   demo: boolean
 }) {
   const [name, setName] = useState(initialName)
+  const [replay, restart] = useState(0)
   const [opened, open] = useState(
     () =>
       !!initialName ||
@@ -89,6 +91,9 @@ function Book({
         } as CSSProperties
       }
     >
+      <Bouquet className="gardenStart" />
+      <Bouquet className="gardenEnd" />
+      {opened && <Petals />}
       {!revealed && (
         <div className="revealScene">
           <div className="drape left" />
@@ -98,7 +103,7 @@ function Book({
           </button>
         </div>
       )}
-      <div className="guestBook">
+      <div className="guestBook" key={replay}>
         <div className="bookLeaf" aria-hidden="true">
           <div className="bookFront" style={{ color: ink(album.colors[2]) }}>
             <span>Buku tamu</span>
@@ -120,6 +125,7 @@ function Book({
             if (name.trim() && !album.closed) sign(name.trim())
           }}
         >
+          <span className="silkMarker" aria-hidden="true" />
           <img className="bookPortrait" src={album.cover} alt="Sampul acara" />
           <p>Selamat datang di buku tamu</p>
           <h1>{album.title}</h1>
@@ -133,7 +139,9 @@ function Book({
             </>
           ) : (
             <>
-              <label>
+              <label
+                className={'guestSignature' + (name.trim() ? ' signed' : '')}
+              >
                 Nama kamu
                 <input
                   name="author"
@@ -144,6 +152,7 @@ function Book({
                   placeholder="Tulis namamu di sini"
                   onChange={(e) => setName(e.target.value)}
                 />
+                {name.trim() && <Ink />}
               </label>
               <button className="btn sun" disabled={!name.trim()}>
                 Mulai sesi foto <ArrowRight size={18} />
@@ -164,6 +173,17 @@ function Book({
                 Lihat galeri
               </button>
             )}
+            <button
+              type="button"
+              className="textlink replayBook"
+              onClick={() => {
+                open(false)
+                reveal(false)
+                restart((n) => n + 1)
+              }}
+            >
+              <RotateCcw size={15} /> Ulangi animasi
+            </button>
             {edit && (
               <button type="button" className="textlink" onClick={edit}>
                 Edit sampul demo
@@ -288,6 +308,7 @@ function Finish({
   return (
     <div className="delivery">
       <div className="exhibit" ref={exhibit}>
+        <Petals />
         <div className="printer" key={selected}>
           {current.type === 'Ucapan' ? (
             <blockquote>{current.note}</blockquote>
@@ -511,7 +532,7 @@ export function GuestSession({
                   tint(i)
                 }}
               >
-                <span className="samplePaper">
+                <span className="samplePaper" key={count}>
                   <TemplateSample
                     album={album}
                     count={count}
@@ -614,7 +635,7 @@ export function GuestSession({
               Ulangi foto
             </button>
           </div>
-          <div className="messagePane">
+          <div className="messagePane" key={stage}>
             {stage === 2 ? (
               <>
                 <h1>

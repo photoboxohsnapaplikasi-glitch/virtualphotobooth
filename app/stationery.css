@@ -1,0 +1,76 @@
+@font-face {
+  font-family: Invitation;
+  src: url('@fontsource/italianno/files/italianno-latin-400-normal.woff2');
+  font-display: swap;
+}
+.bouquet,
+.inkTrace,
+.petalFall {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.bouquet {
+  overflow: visible;
+}
+.inkTrace {
+  color: #cc4b78;
+}
+.inkTrace path {
+  stroke-dasharray: 1;
+  animation: sign-off 0.9s 0.3s cubic-bezier(0.37, 0.05, 0.34, 1) backwards;
+}
+@keyframes sign-off {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.petalFall {
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .petalFall i {
+    position: absolute;
+    top: -30px;
+    width: 15px;
+    height: 20px;
+    background: linear-gradient(120deg, #fee6e3 8%, #eb94a1 68%, #d46981);
+    border-radius: 75% 17% 74% 26% / 69% 24% 82% 35%;
+    animation: petalDescent 3.1s var(--wait) ease-in-out both;
+  }
+  .petalFall i:nth-child(3n) {
+    width: 10px;
+    height: 15px;
+    animation-duration: 2.6s;
+  }
+  .petalFall i:nth-child(3n + 1) {
+    width: 20px;
+    height: 14px;
+  }
+}
+@keyframes petalDescent {
+  0% {
+    transform: translateY(0) rotate(10deg);
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.94;
+  }
+  38% {
+    transform: translate(var(--drift), 32svh) rotate(135deg) rotateY(114deg);
+  }
+  72% {
+    opacity: 0.7;
+    transform: translate(calc(var(--drift) * -0.7), 70svh) rotate(267deg)
+      rotateY(205deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), 105svh) rotate(360deg) rotateY(310deg);
+  }
+}

@@ -1,4 +1,5 @@
 import './wedding.css'
+import { Bouquet, Ink, Petals } from './stationery'
 import { printLayout } from './print-layout'
 import { useState, useEffect, useRef, type KeyboardEvent, type TouchEvent } from 'react'
 import {
@@ -12,6 +13,11 @@ import {
   MessageCircle,
   Camera,
   ScanLine,
+  Printer,
+  Pause,
+  Play,
+  Download,
+  RotateCcw,
   BookOpen,
   ArrowUpRight,
 } from 'lucide-react'
@@ -115,63 +121,218 @@ function usePhotoControls(move: (offset: number) => void) {
   }
 }
 
-function PhotoStrip() {
+function PhotoStrip({ title, palette }: { title: string; palette: number }) {
   const [index, select] = useState(0)
+  const [playing, play] = useState(
+    () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  const [visible, setVisible] = useState(false)
+  const [printing, setPrinting] = useState(false)
+  const [print, setPrint] = useState('')
+  const [error, report] = useState(false)
+  const opener = useRef<HTMLButtonElement>(null)
+  const save = useRef<HTMLAnchorElement>(null)
+  const focusDownload = useRef(false)
+  const visual = useRef<HTMLDivElement>(null)
+  const busy = Boolean(print || printing)
+  useEffect(() => {
+    if (!visual.current || !('IntersectionObserver' in window)) {
+      setVisible(true)
+      return
+    }
+    const preferences = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const reduce = () => {
+      if (preferences.matches) play(false)
+    }
+    let onscreen = false
+    const update = () => setVisible(onscreen && !document.hidden)
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        onscreen = entry.intersectionRatio >= 0.35
+        update()
+      },
+      { threshold: 0.35 },
+    )
+    observer.observe(visual.current)
+    document.addEventListener('visibilitychange', update)
+    preferences.addEventListener('change', reduce)
+    return () => {
+      document.removeEventListener('visibilitychange', update)
+      preferences.removeEventListener('change', reduce)
+      observer.disconnect()
+    }
+  }, [])
+  useEffect(() => {
+    if (!playing || !visible || busy) return
+    // Wait for the next photo to decode before changing the visible print.
+    let active = true
+    const timer = window.setTimeout(async () => {
+      const next = (index + 1) % slides.length
+      const img = new Image()
+      img.src = slides[next].src
+      try {
+        await img.decode()
+        if (active) select(next)
+      } catch {
+        if (active) play(false)
+      }
+    }, 5200)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [playing, visible, busy, index])
+  useEffect(
+    () => () => {
+      if (print) URL.revokeObjectURL(print)
+    },
+    [print],
+  )
+  useEffect(() => {
+    if (print && focusDownload.current) {
+      save.current?.focus({ preventScroll: true })
+      focusDownload.current = false
+    }
+  }, [print])
+  async function develop() {
+    play(false)
+    report(false)
+    setPrinting(true)
+    try {
+      const { printPhoto } = await import('./print-art')
+      const pics = [0, 1, 2].map((n) => slides[(index + n) % slides.length].src)
+      const album = { title, colors: themes[palette].c, date: '', cover: pics[0] }
+      const blob = await printPhoto(pics, album, album.colors[2], 'none')
+      if (visual.current) {
+        focusDownload.current = document.activeElement === opener.current
+        setPrint(URL.createObjectURL(blob))
+      }
+    } catch {
+      report(true)
+    } finally {
+      setPrinting(false)
+    }
+  }
+  function back() {
+    setPrint('')
+    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }))
+  }
   const selected = slides[index]
   const others = slides.filter((frame) => frame !== selected)
   function move(offset: number) {
-    select((i) => (i + offset + slides.length) % slides.length)
+    play(false)
+    if (!busy) select((i) => (i + offset + slides.length) % slides.length)
   }
   const controls = usePhotoControls(move)
   return (
     <div
-      className="visual"
+      ref={visual}
+      className={'visual' + (print ? ' developed' : '')}
       role="region"
       aria-label="Inspirasi pernikahan"
+      onFocus={(e) => {
+        if (!e.target.closest('.slideToggle')) play(false)
+      }}
       {...controls}
     >
-      <div className="portrait">
-        <img
-          className="primary"
-          key={selected.src}
-          style={{ objectPosition: selected.position }}
-          fetchPriority="high"
-          src={selected.src}
-          srcSet={index === 0 ? coverPhoto.srcSet : undefined}
-          sizes={index === 0 ? coverPhoto.sizes : undefined}
-          alt={selected.alt}
-        />
+      <div className="portrait" inert={busy}>
+        <div className="keepsakePhoto">
+          <img
+            className="primary"
+            key={selected.src}
+            style={{ objectPosition: selected.position }}
+            fetchPriority="high"
+            src={selected.src}
+            srcSet={index === 0 ? coverPhoto.srcSet : undefined}
+            sizes={index === 0 ? coverPhoto.sizes : undefined}
+            alt={selected.alt}
+          />
+          <button
+            className="slideToggle"
+            aria-label={playing ? 'Jeda tayangan foto' : 'Putar tayangan foto'}
+            onClick={() => play((on) => !on)}
+          >
+            {playing ? (
+              <Pause size={16} fill="currentColor" />
+            ) : (
+              <Play size={16} fill="currentColor" />
+            )}
+          </button>
+          <span className="albumHand" aria-hidden="true">
+            {title}
+          </span>
+        </div>
         <div className="filmstrip">
           {others.map((frame, position) => (
             <button
               key={position}
               aria-label={'Tampilkan foto ' + frame.alt}
-              onClick={() => select(slides.indexOf(frame))}
+              onClick={() => {
+                play(false)
+                select(slides.indexOf(frame))
+              }}
             >
               <img src={smallPhoto(frame.src)} decoding="async" alt="" />
             </button>
           ))}
-          <span className="printMark" aria-hidden="true">OhSnap!</span>
+          <span className="printMark" aria-hidden="true">
+            OhSnap!
+          </span>
         </div>
       </div>
+      <Bouquet className="portraitFlowers" />
+      {print && (
+        <div className="printingPress">
+          <div className="roll">
+            <img src={print} alt="Contoh strip tiga foto yang siap diunduh" />
+          </div>
+          <Petals />
+        </div>
+      )}
       <div className="pagination">
-        <span className="srOnly" aria-live="polite" aria-atomic="true">
-          Foto {index + 1} dari {slides.length}. {selected.alt}
-        </span>
-        <span aria-hidden="true">
-          <b>0{index + 1}</b>
-          <span className="track">
-            <i style={{ width: ((index + 1) * 100) / slides.length + '%' }} />
-          </span>
-          0{slides.length}
-        </span>
-        <button aria-label="Foto sebelumnya" onClick={() => move(-1)}>
-          <ArrowLeft aria-hidden="true" />
-        </button>
-        <button aria-label="Foto berikutnya" onClick={() => move(1)}>
-          <ArrowRight aria-hidden="true" />
-        </button>
+        {print ? (
+          <>
+            <button className="printAgain" onClick={back}>
+              <RotateCcw aria-hidden="true" />
+              Kembali
+            </button>
+            <a className="sampleDownload" ref={save} href={print} download="OhSnap-contoh.jpg">
+              <Download size={17} aria-hidden="true" /> Unduh JPG
+            </a>
+          </>
+        ) : (
+          <>
+            <span className="srOnly" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
+              Foto {index + 1} dari {slides.length}. {selected.alt}
+            </span>
+            <button aria-label="Foto sebelumnya" disabled={printing} onClick={() => move(-1)}>
+              <ArrowLeft aria-hidden="true" />
+            </button>
+            <span className="photoIndex" aria-hidden="true">
+              <b>0{index + 1}</b>
+              <span className="track">
+                <i style={{ transform: 'scaleX(' + (index + 1) / slides.length + ')' }} />
+              </span>
+              04
+            </span>
+            <button aria-label="Foto berikutnya" disabled={printing} onClick={() => move(1)}>
+              <ArrowRight aria-hidden="true" />
+            </button>
+            <button
+              className="sampleShutter"
+              ref={opener}
+              aria-disabled={printing}
+              onClick={() => {
+                if (!printing) void develop()
+              }}
+            >
+              <Printer aria-hidden="true" />
+              {printing ? 'Mencetak…' : 'Cetak contoh'}
+            </button>
+          </>
+        )}
       </div>
+      {error && <p role="alert">Foto belum termuat. Periksa koneksi dan coba cetak lagi.</p>}
     </div>
   )
 }
@@ -303,16 +464,16 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
           <div className="welcomeCopy">
             <h1 className={config.title.length > 15 || config.highlight.length > 17 ? 'longTitle' : undefined}>
               {config.title}{' '}
-              <em>{config.highlight}</em>
+              <em>{config.highlight}<Ink /></em>
             </h1>
-            <p className="heroProduct">Virtual Photobooth</p>
+            <p className="heroProduct"><Camera size={18} aria-hidden="true"/> Virtual Photobooth</p>
             <p>{config.description}</p>
             <div className="cta">
               <a className="btn sun" href={service('booking')}>Pesan photobooth <ArrowRight size={18} aria-hidden="true" /></a>
               <a className="textlink" href={demoLink}>Coba buku tamu</a>
             </div>
           </div>
-          <PhotoStrip />
+          <PhotoStrip title={title} palette={palette} />
         </section>
         <PrintLayouts />
         <section id="cara-kerja" className="wrap section introGuide">
@@ -325,6 +486,7 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
               </span>
               <span className="albumName" style={{ color: themes[palette].c[0] }}>{title}</span>
               <span className="albumSample">Contoh sampul</span>
+              <Ink key={palette} />
             </a>
             <div className="guestKeepsake" role="group" aria-label="Ilustrasi isi buku tamu">
               <div className="guestSnapshot">

@@ -90,6 +90,7 @@ export function Photo({
   const [error, err] = useState('')
   const [busy, setBusy] = useState('')
   const [timer, wait] = useState(0)
+  const [exposure, snap] = useState(0)
   const [delay, setDelay] = useState(false)
   const [cam, setCam] = useState(false)
   const live = useRef<HTMLVideoElement>(null)
@@ -214,6 +215,7 @@ export function Photo({
         if (!valid()) return
       }
       wait(0)
+      snap((n) => n + 1)
       setBusy('Tahan pose sebentar…')
       const pose = await capturePose(v, face === 'user', valid)
       if (valid()) await add([pose])
@@ -242,14 +244,12 @@ export function Photo({
     setBusy('Membuka contoh…')
     try {
       const items = await Promise.all(
-        [0, 1, 6, 3]
-          .slice(pics.length, count)
-          .map(
-            async (i) =>
-              new File([await (await fetch(photos[i])).blob()], 'demo.webp', {
-                type: 'image/webp',
-              }),
-          ),
+        [0, 1, 6, 3].slice(pics.length, count).map(
+          async (i) =>
+            new File([await (await fetch(photos[i])).blob()], 'demo.webp', {
+              type: 'image/webp',
+            }),
+        ),
       )
       await fromFiles(items)
     } catch {
@@ -332,7 +332,14 @@ export function Photo({
               transform: face === 'user' ? 'scaleX(-1)' : 'none',
             }}
           />
-          {timer > 0 && <strong>{timer}</strong>}
+          {timer > 0 && <strong key={timer}>{timer}</strong>}
+          {exposure > 0 && (
+            <span
+              key={'shot' + exposure}
+              className="cameraExposure"
+              aria-hidden="true"
+            />
+          )}
         </div>
         <div className="capture">
           {busy && <p role="status">{busy}</p>}
