@@ -998,3 +998,178 @@ footer .wrap > span {
   place-items: center;
 }
 .sampleControls button[aria-pressed=true] { outline: 2px solid currentColor; outline-offset: 1px; }
+
+/* Photographs laid out on the invitation, with a working sample printer. */
+.landing .welcome {
+  position: relative;
+  isolation: isolate;
+  padding-top: clamp(44px, 5vw, 78px);
+  padding-bottom: clamp(24px, 3vw, 54px);
+}
+.landing .welcome::before {
+  content:'';
+  position:absolute;
+  z-index:-1;
+  inset:0 calc((100% - 100vw)/2);
+  background:radial-gradient(ellipse 50% 85% at 81% 43%,#f8dfdf 0%,#fdf0ed 53%,transparent 100%);
+}
+.landing main { overflow:clip; }
+.landing .welcome h1 { margin-bottom:clamp(34px,3.9vw,57px); }
+.landing .welcomeCopy .heroProduct {
+  display:flex; align-items:center; gap:8px;
+  color:#9d325e;
+}
+.welcome h1 em { position:relative; width:fit-content; max-width:100%; color:#c41f69; }
+.welcome h1 .inkTrace { width:57%; bottom:-.45em; right:0; transform:rotate(-3deg); }
+.landing .visual {
+  position:relative;
+  background:transparent;
+  padding:0 0 0 4%;
+  min-width:0;
+}
+.landing .portrait { aspect-ratio:1.22; }
+.keepsakePhoto {
+  position:relative;
+  height:100%; width:83%;
+  padding:2.25% 2.25% 0;
+  transform:rotate(-4deg);
+  background:#fffefc;
+  box-shadow:0 1px 3px #562c321c, 6px 16px 29px -6px #663c462e;
+  animation: placePortrait .75s cubic-bezier(.2,.68,.23,1) backwards;
+}
+@keyframes placePortrait { from {transform:translate(6%,3%) rotate(2deg); opacity:.6} }
+.landing .portrait .primary {
+  width:100%;
+  height:86%;
+  border:0;
+  animation:developPhoto .48s ease-out;
+}
+@keyframes developPhoto { from {opacity:.38} }
+.albumHand {
+  display:block;
+  height:14%;
+  text-align:center;
+  line-height:1.6;
+  color:#773a49;
+  font-family:Invitation,Wedding,serif;
+  font-size:clamp(23px,3vw,46px);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.keepsakePhoto::before,.landing .filmstrip::before {
+  content:'';
+  position:absolute;
+  width:32%; height:7%; top:-3.8%; left:33%; z-index:2;
+  clip-path:polygon(0 0,100% 0,98% 22%,100% 38%,98% 58%,100% 74%,99% 100%,1% 99%,2% 85%,0 66%,2% 53%,0 31%,2% 18%);
+  background:repeating-linear-gradient(0deg,#fff1 0 1px,transparent 1px 3px),#e5bdaba6;
+  transform:rotate(5deg);
+  pointer-events:none;
+}
+.landing .filmstrip {
+  right:3%; bottom:4%;
+  transform:rotate(8deg);
+  animation:layStrip .86s .2s cubic-bezier(.16,.8,.28,1) backwards;
+}
+.landing .filmstrip::before { background:#ecacb8a6; width:59%;height:6%;left:21%;transform:rotate(-12deg); }
+@keyframes layStrip {from { transform:translate(-30%,9%) rotate(-4deg);opacity:0; } }
+.landing .filmstrip img { filter:sepia(.16) saturate(.72); }
+.landing .filmstrip button:is(:hover,:focus-visible) img { filter:none; transform:scale(1.095); }
+.portraitFlowers {
+  bottom:10%;left:-6%;width:33%;z-index:2;
+  transform:rotate(-13deg);
+  filter:drop-shadow(1px 5px 3px #69263523);
+}
+.landing .visual .pagination {
+  margin:clamp(28px,3vw,48px) 0 0;
+  gap:6px;
+  padding:0;
+}
+.landing .pagination .photoIndex { gap:10px; margin:0; }
+.landing .pagination .track { width:clamp(26px,5vw,86px);background:#d9b8c3;height:2px; }
+.landing .track i { transform-origin:left; transition:transform .35s ease-out; }
+.landing .pagination button { width:44px; height:44px; }
+.landing .pagination :is(.sampleShutter,.sampleDownload,.printAgain) {
+  padding:0 18px;
+  display:inline-flex;
+  gap:8px;
+  width:auto;
+  min-height:44px;
+  align-items:center;
+  justify-content:center;
+  font-size:15px;
+  font-weight:600;
+  color:#972154;
+  border-radius:100px;
+  background:#fff9fb;
+  border:1px solid #d693ac;
+}
+.landing .pagination :is(.sampleShutter,.sampleDownload) {margin-left:auto;}
+.landing .pagination :is(.sampleShutter,.sampleDownload,.printAgain):hover { background:#fbe2ee; }
+.landing .pagination .sampleDownload {background:#b41f61; color:white;}
+.landing .pagination .sampleDownload:hover {background:#97134d;}
+.landing .pagination :is(.sampleShutter,.sampleDownload,.printAgain) svg { width:18px;height:18px;stroke-width:1.9; }
+.landing .visual.developed .portrait { opacity:.19; transform:scale(.94); }
+.landing .portrait { transition:transform .32s ease,opacity .32s; }
+.printingPress {
+  position:absolute;
+  inset:0 0 calc(44px + clamp(28px,3vw,48px)) 0;
+  z-index:3;
+  display:grid;
+  justify-items:center;
+  grid-template-rows:auto minmax(0,1fr);
+}
+.printingPress::before {
+  content:'';
+  height:12px;width:55%;
+  box-shadow:0 0 0 5px #f5c6d2,0 5px 10px 3px #65293140,inset 0 3px 2px #16060b;
+  border-radius:30px; background:#502732;
+}
+.roll { height:100%; width:100%;overflow:hidden; margin-top:-4px; }
+.roll img {
+  animation:feedSample 1.15s cubic-bezier(.44,.05,.28,1) backwards;
+  transform-origin:top center;
+  transform:rotate(2deg);
+  margin:auto; height:97%; width:auto;
+  box-shadow:0 5px 18px #56203642;
+}
+@keyframes feedSample {
+  0% {transform:translateY(-100%);}
+  58% {transform:translateY(-40%)}
+  65% {transform:translateY(-39%)}
+  91% {transform:translateY(0)}
+}
+.sampleAlbum {position:relative;}
+.sampleAlbum .inkTrace {width:47%;bottom:1.5%;right:6%;}
+@media(max-width:780px){
+  .landing .welcome {padding-top:31px;}
+  .landing .welcome::before {background:radial-gradient(ellipse 80% 39% at 58% 68%,#f9e0e2 0%,#fdf0ed 57%,transparent 100%);}
+  .landing .welcome h1 {margin-bottom:30px;}
+  .landing .visual {margin:46px auto 0; padding:0 1% 0 5%;max-width:505px}
+  .landing .albumHand {font-size:min(6.5vw,37px);}
+  .portraitFlowers {bottom:16%;left:-5%}
+  .landing .visual .pagination { margin-top:28px; gap:2px; }
+  .landing .pagination :is(.sampleShutter,.sampleDownload,.printAgain) {padding:0 13px;font-size:14px;}
+}
+@media(max-width:370px), (min-width:781px) and (max-width:870px){
+  .landing .pagination .track{display:none}
+  .landing .pagination .photoIndex {gap:4px;}
+  .landing .pagination .photoIndex b:after{content:' /';font-weight:400}
+  .landing .pagination .sampleShutter {padding:0 9px;gap:6px;}
+}
+.slideToggle {
+  display:grid; place-items:center;
+  position:absolute; top:5%; left:5%;
+  transform:rotate(4deg);
+  background:#25151bab; color:white;
+  border:1px solid #ffffff85; border-radius:50%;
+  width:44px; height:44px;
+}
+.slideToggle:hover {background:#841947;}
+.slideToggle:focus-visible {outline-color:white;box-shadow:0 0 0 6px #3e2130;}
+.landing .visual .pagination .sampleShutter:active {transform:scale(.97);}
+@media(max-width:365px) {
+  .landing .welcome .cta {gap:8px;}
+  .landing .welcome .cta .textlink {font-size:13px;}
+  .landing .welcome .cta .btn {padding:0 10px;font-size:13px;}
+}
