@@ -966,3 +966,35 @@ footer .wrap > span {
 @media (prefers-reduced-motion: reduce) {
   .landing .layoutSample, .landing .filmstrip img { transform: none !important; }
 }
+
+.sampleAlbum { transition: background-color .32s ease; }
+.sampleControls {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #dec6cd;
+  text-align: left;
+}
+.sampleControls label { font-size: .9rem; font-weight: 600; }
+.sampleControls input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px 12px;
+  font: 500 16px/1.4 var(--bodyfont);
+  border: 1px solid #cbbac0;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+.sampleControls [role=group] { display: flex; gap: 8px; justify-content: center; }
+.sampleControls button {
+  border: 1px solid #41262d36;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+}
+.sampleControls button[aria-pressed=true] { outline: 2px solid currentColor; outline-offset: 1px; }

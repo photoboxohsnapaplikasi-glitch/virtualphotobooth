@@ -74,3 +74,19 @@ test('A legacy private album still requires its viewer link for ranges and summa
   assert.equal(forbidden.headers.get('content-range'), null)
   assert.equal((await read(path + '&viewer=' + viewer, { range: 'bytes=0-1' })).status, 206)
 })
+
+test('Collection cursors are confined to this album and include the oldest file', async () => {
+  const event = crypto.randomUUID()
+  bucket().put('events/' + event, JSON.stringify({ title: 'Paged' }))
+  for (let i=0; i<201; i++) {
+    bucket().put('entries/' + event + '/' + (1000000000000+i) + '-' + crypto.randomUUID(), bytes, video)
+  }
+  const list = (after='') => GET(new Request('http://localhost/api/event?id='+event+'&owner=1&paged=1&after='+after))
+  const first = await (await list()).json()
+  const second = await (await list(first.next)).json()
+  assert.equal(first.entries.length,200)
+  assert.equal(second.entries.length,1)
+  assert.equal(second.next,undefined)
+  assert.ok(second.entries[0].id.startsWith('1000000000200-'))
+  assert.equal((await list('../x')).status,400)
+})

@@ -15,7 +15,7 @@ import {
   BookOpen,
   ArrowUpRight,
 } from 'lucide-react'
-import { Logo, photos, labels, Modal, money, packs, wa } from './shared'
+import { Logo, photos, labels, Modal, money, packs, wa, themes } from './shared'
 import { coverPhoto, path, service, config } from './paths'
 const links = [
   ['Beranda', 'beranda'],
@@ -179,7 +179,7 @@ function PhotoStrip() {
 const faqs = [
   [
     'Bagaimana tamu mengakses buku tamu?',
-    'Pindai kode QR dari pemesan atau buka tautan acara. Ketuk Mulai, pilih foto, GIF, video, rekaman suara, atau ucapan, lalu simpan. Tamu tidak perlu membuat akun.',
+    'Pindai kode QR dari pemesan atau buka tautan acara. Isi nama, pilih bingkai, lalu berfoto. Tamu bisa merekam video dan suara, menulis pesan, lalu mencetak atau mengunduh setiap hasilnya. Tamu tidak perlu membuat akun.',
   ],
   [
     'Bisakah saya mencetak kode QR sendiri?',
@@ -199,6 +199,10 @@ const faqs = [
   ],
 ]
 export default function Home({ settings }: { settings: 'pending' | 'ready' | 'error' }) {
+  const [sampleName, rename] = useState('')
+  const [palette, recolor] = useState(0)
+  const title = sampleName.trim() || 'Nara & Arka'
+  const demoLink = path('demo') + '?guest=1&theme=' + palette + '#title=' + encodeURIComponent(title)
   const guide = usePhotoVisibility(0)
   const gallery = usePhotoVisibility(300)
   const [menu, toggle] = useState(false),
@@ -305,7 +309,7 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
             <p>{config.description}</p>
             <div className="cta">
               <a className="btn sun" href={service('booking')}>Pesan photobooth <ArrowRight size={18} aria-hidden="true" /></a>
-              <a className="textlink" href={path('demo')}>Coba buku tamu</a>
+              <a className="textlink" href={demoLink}>Coba buku tamu</a>
             </div>
           </div>
           <PhotoStrip />
@@ -314,12 +318,12 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
         <section id="cara-kerja" className="wrap section introGuide">
           <h2 className="guideTitle">Dari tamu, <em>untuk kalian.</em></h2>
           <div className="guidePhoto" ref={guide.ref}>
-            <a className="sampleAlbum" href={path('demo')} aria-label="Buka contoh buku tamu">
+            <a className="sampleAlbum" style={{ background: themes[palette].c[2] }} href={demoLink} aria-label="Buka contoh buku tamu">
               <span className="albumLabel">Buku tamu</span>
               <span className="albumPicture">
                 {guide.visible && <img src={photos[5]} decoding="async" alt={labels[5]} />}
               </span>
-              <span className="albumName">Nara &amp; Arka</span>
+              <span className="albumName" style={{ color: themes[palette].c[0] }}>{title}</span>
               <span className="albumSample">Contoh sampul</span>
             </a>
             <div className="guestKeepsake" role="group" aria-label="Ilustrasi isi buku tamu">
@@ -333,6 +337,21 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
                 <span>Contoh ucapan</span>
                 <p>Semoga kebahagiaan hari ini selalu kalian kenang.</p>
               </div>
+            </div>
+            <div className="sampleControls">
+              <label>Nama di sampul
+                <input value={sampleName} onChange={e => rename(e.target.value)} maxLength={42}
+                  placeholder="Nara & Arka" autoComplete="off" />
+              </label>
+              <div role="group" aria-label="Warna sampul">
+                {themes.slice(0, 5).map(({ name, c }, i) => (
+                  <button key={name} aria-label={name} title={name} aria-pressed={palette === i}
+                    onClick={() => recolor(i)} style={{ color: c[0], backgroundColor: c[2] }}>
+                    {palette === i && <Check size={19} />}
+                  </button>
+                ))}
+              </div>
+              <a className="btn sun" href={demoLink}>Coba sebagai tamu <ArrowRight size={18}/></a>
             </div>
           </div>
           <div className="guideCopy">
@@ -364,8 +383,8 @@ export default function Home({ settings }: { settings: 'pending' | 'ready' | 'er
                 </div>
               )
             })}
-            <a className="textlink" href={path('demo')}>
-              Buka demo buku tamu <ArrowRight size={17} aria-hidden="true" />
+            <a className="textlink" href="#paket">
+              Lihat paket acara <ArrowRight size={17} aria-hidden="true" />
             </a>
           </div>
         </section>
