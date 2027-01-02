@@ -33,6 +33,7 @@ const client = endpoint
       requestChecksumCalculation: 'WHEN_REQUIRED',
     })
   : null
+export const hasIDrive = Boolean(client)
 export const destination = client
   ? primary ? 'IDrive e2 (media utama)' : 'IDrive e2 (cadangan)'
   : sync
@@ -87,7 +88,7 @@ export async function storeEntry(
   const path = 'ohsnap/' + event + '/' + key
   const object = path + '.' + meta.ext
   if (bytes.length) await copy(object, bytes, mime)
-  // In primary mode keep guest names and messages only in the application database.
+  // In primary mode omit the metadata sidecar. Guided notes have their own text object.
   if (primary) return bytes.length ? { source, object, bytes: bytes.length } : undefined
   await copy(
     path + '.json',

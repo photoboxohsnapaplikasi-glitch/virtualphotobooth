@@ -84,12 +84,13 @@ const store = {
     ).get(...entryBounds(prefix))
     return Number(row!.total)
   },
-  list({ prefix }: { prefix: string }) {
+  list({ prefix, after = '', limit = 3000 }: { prefix: string; after?: string; limit?: number }) {
+    const [start, end] = entryBounds(prefix)
     const rows = db
       .prepare(
-        'SELECT key,detail FROM assets WHERE key>=? AND key<? ORDER BY key LIMIT 3000',
+        'SELECT key,detail FROM assets WHERE key>? AND key<? ORDER BY key LIMIT ?',
       )
-      .all(...entryBounds(prefix))
+      .all(start + after, end, limit)
     return rows.map((row) => ({
       key: String(row.key),
       customMetadata: { detail: String(row.detail) },

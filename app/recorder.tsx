@@ -4,10 +4,12 @@ export function Recorder({
   demo,
   video,
   done,
+  recording,
 }: {
   demo: boolean
   video: boolean
   done: (b: Blob) => void
+  recording?: (on: boolean) => void
 }) {
   const rec = useRef<MediaRecorder | null>(null),
     stream = useRef<MediaStream | null>(null),
@@ -33,6 +35,7 @@ export function Recorder({
     function leave() {
       stop()
       change('off')
+      recording?.(false)
     }
     window.addEventListener('pagehide', leave)
     return () => {
@@ -60,6 +63,7 @@ export function Recorder({
       change('off')
       return
     }
+    stop()
     done(b)
   }
   async function open() {
@@ -104,10 +108,22 @@ export function Recorder({
         if (rec.current !== r) return
         rec.current = null
         stop()
+        if (alive.current) recording?.(false)
         if (alive.current)
           receive(new Blob(parts, { type: r.mimeType || parts[0]?.type }))
       }
+      r.onerror = () => {
+        if (rec.current !== r) return
+        rec.current = null
+        stop()
+        if (alive.current) {
+          recording?.(false)
+          change('off')
+          err('Perekaman terhenti. Silakan coba lagi.')
+        }
+      }
       r.start()
+      recording?.(true)
       let t = 0
       tick(0)
       change('rec')

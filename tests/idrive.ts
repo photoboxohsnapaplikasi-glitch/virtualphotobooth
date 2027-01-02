@@ -89,4 +89,33 @@ test('e2 primary media stays private, supports seeking, and survives a storage o
   assert.equal(order.count, 5)
   const gallery = await GET(new Request(url + '&owner=1', { headers: { cookie } }))
   assert.doesNotMatch(await gallery.text(), /example.test|private-example|ohsnap\//)
+
+  // Each guided export is individually downloadable and goes to e2, including text.
+  const variants = ['framed', 'original1', 'original2', 'original3', 'original4', 'gif', 'live', 'movie', 'voice', 'note']
+  for (const variant of variants) {
+    const form = new FormData()
+    form.set('id', event)
+    form.set('variant', variant)
+    form.set('author', 'Nara')
+    form.set('type', 'Foto')
+    form.set('file', new Blob([Uint8Array.of(255,216,255,217)], { type: 'image/jpeg' }))
+    if (variant === 'note') {
+      form.set('type', 'Ucapan')
+      form.set('note', 'Selamat!')
+      form.delete('file')
+    } else if (variant === 'gif') {
+      form.set('type', 'GIF')
+      form.set('file', new Blob(['GIF89a'], { type: 'image/gif' }))
+    } else if (['movie','live','voice'].includes(variant)) {
+      form.set('type', variant === 'voice' ? 'Suara' : 'Video')
+      form.set('file', new Blob(['mock'], { type: variant === 'voice' ? 'audio/webm' : 'video/mp4' }))
+    }
+    const res = await POST(new Request(url, { method: 'POST', body: form }))
+    assert.equal(res.status, 201)
+  }
+  assert.equal(objects.size, 14)
+  const album = await (await GET(new Request(url+'&owner=1&paged=1', { headers: {cookie} }))).json()
+  const received = album.entries.map((e: { variant?:string }) => e.variant).filter(Boolean)
+  assert.deepEqual(received.sort(), variants.sort())
+  assert.ok([...objects.entries()].some(([key,bytes]) => key.endsWith('.txt') && new TextDecoder().decode(bytes)==='Selamat!'))
 })

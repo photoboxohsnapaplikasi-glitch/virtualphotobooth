@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { Logo, Modal, money, niceDate, packs } from './shared'
 import { config, offline, base, path } from './paths'
+import { assetNames } from '../lib/keepsake'
 import type { Entry, Order } from '../lib/model'
 import type { Settings } from '../lib/config'
 import qrcode from '../lib/qr.mjs'
@@ -268,6 +269,8 @@ function Collection({ o, messages = false }: { o: Row; messages?: boolean }) {
       useState<(Entry & { size?: number; destination?: string })[]>(),
     [error, err] = useState(false),
     [filter, choose] = useState('Semua'),
+    [search, setSearch] = useState(''),
+    [limit, revealMore] = useState(36),
     [zoom, open] = useState<Entry>(),
     [version, refresh] = useState(0)
   useEffect(() => {
@@ -277,29 +280,46 @@ function Collection({ o, messages = false }: { o: Row; messages?: boolean }) {
     }
     const controller = new AbortController()
     err(false)
-    fetch('/api/event?id=' + o.event + access(o), {
-      signal: controller.signal,
-      cache: 'no-store',
+    async function load() {
+      const results: Entry[] = []
+      let after = ''
+      do {
+        const url = '/api/event?id=' + o.event + access(o) + '&paged=1&after=' + encodeURIComponent(after)
+        const res = await fetch(url, { signal: controller.signal, cache: 'no-store' })
+        if (!res.ok) throw Error()
+        const page = await res.json()
+        if (page.album?.locked || (page.next && page.next === after)) throw Error()
+        results.push(...page.entries)
+        after = page.next
+      } while (after && !controller.signal.aborted)
+      if (!controller.signal.aborted) set(results)
+    }
+    void load().catch(() => {
+      if (!controller.signal.aborted) err(true)
     })
-      .then((r) => {
-        if (!r.ok) throw Error()
-        return r.json()
-      })
-      .then((v) => set(v.entries))
-      .catch(() => {
-        if (!controller.signal.aborted) err(true)
-      })
     return () => controller.abort()
   }, [o.event, version])
+  useEffect(() => revealMore(36), [filter, search, messages])
   const shown = useMemo(() => {
-    if (messages) return items?.filter((e) => e.note)
-    return filter === 'Semua' ? items : items?.filter((e) => e.type === filter)
-  }, [items, filter, messages])
+    const term = search.trim().toLocaleLowerCase('id')
+    return items?.filter(e => {
+      if (!(e.author || 'Tamu').toLocaleLowerCase('id').includes(term)) return false
+      if (messages) return !!e.note
+      if (filter === 'Semua') return true
+      if (filter === 'Live Photo') return e.variant === 'live'
+      if (filter === 'Foto asli') return e.variant?.startsWith('original')
+      if (filter === 'Berbingkai') return e.variant === 'framed'
+      return e.type === filter && e.variant !== 'live'
+    })
+  }, [items, filter, messages, search])
   return (
     <div>
+      <label className="field guestLookup">Cari nama tamu
+        <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nama yang ditulis di buku tamu" />
+      </label>
       <div className="filters">
         {!messages &&
-          ['Semua', 'Foto', 'Video', 'Suara', 'Ucapan', 'GIF'].map((f) => (
+          ['Semua', 'Foto', 'Foto asli', 'Berbingkai', 'Live Photo', 'Video', 'Suara', 'Ucapan', 'GIF'].map((f) => (
             <button
               key={f}
               aria-pressed={filter === f}
@@ -326,10 +346,10 @@ function Collection({ o, messages = false }: { o: Row; messages?: boolean }) {
         </p>
       ) : (
         <div className="entries">
-          {shown.map((e) => (
+          {shown.slice(0, limit).map((e) => (
             <article key={e.id}>
               {!messages &&
-                e.src &&
+                e.src && e.type !== 'Ucapan' &&
                 (e.type === 'Video' ? (
                   <video controls playsInline preload="none" aria-label={e.type + ' dari ' + e.author} src={e.src} />
                 ) : e.type === 'Suara' ? (
@@ -347,15 +367,16 @@ function Collection({ o, messages = false }: { o: Row; messages?: boolean }) {
                 <b>{e.author}</b>
                 {e.note && <p>{e.note}</p>}
                 <small>
-                  {e.type}
+                  {e.variant ? assetNames[e.variant] : e.type}
                   {e.size ? ' · ' + size(e.size) : ''}
                   {e.destination ? ' · ' + e.destination : ''}
                 </small>
-                {!messages && e.src && (
+                {!messages && (e.src || e.type === 'Ucapan') && (
                   <a
                     className="textlink"
-                    download={'Ohsnap-' + e.id + '.' + e.ext}
-                    href={e.src}
+                    aria-label={'Unduh ' + (e.variant ? assetNames[e.variant] : e.type) + ' dari ' + e.author}
+                    download={['Ohsnap', (e.author || 'Tamu').replace(/[^a-zA-Z0-9 -]/g,''), e.variant || e.type, e.id.slice(-8)].join('-') + '.' + e.ext}
+                    href={e.type === 'Ucapan' ? 'data:text/plain;charset=utf-8,' + encodeURIComponent(e.note) : e.src}
                   >
                     <Download size={16} />
                     Unduh
@@ -365,6 +386,11 @@ function Collection({ o, messages = false }: { o: Row; messages?: boolean }) {
             </article>
           ))}
         </div>
+      )}
+      {!error && shown && shown.length > limit && (
+        <button className="btn outline" onClick={() => revealMore(n => n + 36)}>
+          Lihat lagi ({limit} dari {shown.length})
+        </button>
       )}
       {zoom && (
         <Modal label="Foto tamu" close={() => open(undefined)}>

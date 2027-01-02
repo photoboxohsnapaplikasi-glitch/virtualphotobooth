@@ -1,5 +1,6 @@
 import { owns } from '../../../lib/accounts'
-import { storeEntry, destination, type RemoteMedia } from '../../../lib/backup'
+import { variantOf } from '../../../lib/keepsake'
+import { storeEntry, hasIDrive, destination, type RemoteMedia } from '../../../lib/backup'
 import {
   bucket, db,
   invalid,
@@ -45,7 +46,10 @@ export async function GET(r: Request) {
   if (q.get('summary') === '1')
     return json({ album, count: bucket().count(prefix) })
   const entries: import('../../../lib/model').Entry[] = []
-  for (const obj of bucket().list({ prefix })) {
+  const paged = q.get('paged') === '1'
+  const after = paged ? q.get('after') || '' : ''
+  if (after && !/^\d{13}-[a-f0-9-]{36}$/.test(after)) return invalid()
+  for (const obj of bucket().list({ prefix, after, limit: paged ? 201 : 3000 })) {
     const key = obj.key.slice(prefix.length),
       data = obj.customMetadata
     if (!data?.detail) continue
@@ -63,7 +67,8 @@ export async function GET(r: Request) {
             (owner ? '&owner=1' : viewer ? '&viewer=' + viewer : ''),
     })
   }
-  return json({ album, entries })
+  const next = paged && entries.length > 200 ? entries[199].id : undefined
+  return json({ album, entries: next ? entries.slice(0, 200) : entries, next })
 }
 export async function POST(r: Request) {
   if (!guard(r)) return invalid(403)
@@ -121,7 +126,12 @@ export async function POST(r: Request) {
     src = await file.arrayBuffer()
     ext = contentType.split('/')[1].replace('mpeg', 'mp3')
   } else return invalid()
-  const meta = { type, author, note, ext }
+  const variant = variantOf(f.get('variant'), type)
+  if (f.has('variant') && (!variant || !String(f.get('author') || '').trim())) return invalid()
+  // A guided session must never silently degrade to local-only storage.
+  if (variant && !hasIDrive) return invalid(503)
+  if (variant === 'note') src = new TextEncoder().encode(note).buffer
+  const meta = { type, author, note, ext, variant }
   const detail = encodeURIComponent(
     JSON.stringify({
       ...meta,

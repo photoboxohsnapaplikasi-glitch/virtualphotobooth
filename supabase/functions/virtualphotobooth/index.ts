@@ -26,6 +26,16 @@ if (adminPassword.length<10 || adminPassword.length>128) throw Error('Invalid ad
 
 Deno.serve(createHandler({
   origins,adminEmail,adminPassword,
+  async page(id,after) {
+    const query = new URLSearchParams({select:'id,detail',event:'eq.'+id,order:'id.asc',limit:'200'})
+    if (after) query.set('id','gt.'+after)
+    const response = await fetch(projectUrl+'/rest/v1/vp_entries?'+query,{
+      headers:{apikey:role,...(role.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+role})},
+      signal:AbortSignal.timeout(20000),
+    })
+    if (!response.ok) throw Error('Album query failed')
+    return response.json()
+  },
   async rpc(op,p) {
     const response = await fetch(projectUrl+'/rest/v1/rpc/vp_dispatch',{
       method:'POST',headers:{apikey:role,...(role.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+role}),'Content-Type':'application/json'},

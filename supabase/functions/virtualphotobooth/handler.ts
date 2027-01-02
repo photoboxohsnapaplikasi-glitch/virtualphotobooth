@@ -1,3 +1,4 @@
+import { variantOf } from '../../../lib/keepsake.ts'
 import { z } from 'zod'
 import { formSchema, settingsSchema } from '../../../lib/validation.ts'
 
@@ -8,6 +9,7 @@ export type Cloud = {
   origins: string[]
   adminEmail: string
   adminPassword: string
+  page: (event: string, after: string) => Promise<{ id: string; detail: { type: string } }[]>
   rpc: (op: string, p: Record<string, unknown>) => Promise<Result>
   put: (key: string, mime: string, bytes: Uint8Array) => Promise<Media>
   read: (m: Media, interval?: Interval) => Promise<Uint8Array>
@@ -100,7 +102,10 @@ async function entryData(f: FormData) {
     if (type==='GIF' && new TextDecoder().decode(bytes.subarray(0,6))!=='GIF89a') reject(400)
     ext = mime.split('/')[1].replace('mpeg','mp3')
   } else reject(400)
-  return { detail: {type,author,note,ext,size:bytes.length,destination:'IDrive e2 (media utama)'}, mime, bytes }
+  const variant = variantOf(f.get('variant'), type)
+  if (f.has('variant') && (!variant || !String(f.get('author') || '').trim())) reject(400)
+  if (variant === 'note') bytes = new TextEncoder().encode(note)
+  return { detail: {type,author,note,ext,variant,size:bytes.length,destination:'IDrive e2 (media utama)'}, mime, bytes }
 }
 function checked<T>(schema: z.ZodType<T>, value: unknown): T {
   const p = schema.safeParse(value)
@@ -210,7 +215,23 @@ export function createHandler(cloud: Cloud) {
         if (r.method==='GET') {
           const file = q.get('file')||''
           if (file && file!=='cover' && !/^\d{13}-[a-f0-9-]{36}$/.test(file)) reject(400)
-          return respond('event',{id:checked(uuid,q.get('id')),file,owner:q.has('owner'),summary:q.get('summary')==='1'})
+          const id = checked(uuid,q.get('id'))
+          if (!file && q.has('owner') && q.get('paged')==='1') {
+            const after = q.get('after') || ''
+            if (after && !/^\d{13}-[a-f0-9-]{36}$/.test(after)) reject(400)
+            // Recheck this event's visibility for every cursor, including expired sessions.
+            const access = await call('event',{id,owner:true,summary:true,file:''})
+            if (access.status!==200) return reply(access)
+            const {album} = access.body as {album?: {locked?:boolean}}
+            if (album?.locked!==false) reject(403)
+            const rows = await cloud.page(id,after)
+            const entries = rows.map(row => ({
+              ...row.detail, id:row.id, src:row.detail.type==='Ucapan' ? '' :
+                '/api/event?id='+id+'&file='+row.id+'&owner=1',
+            }))
+            return json({album,entries,next:rows.length ? rows[rows.length-1].id : undefined},200)
+          }
+          return respond('event',{id,file,owner:q.has('owner'),summary:q.get('summary')==='1'})
         }
         await rate('guest-ip:'+ip,150,60)
         const f = await form(r), id = checked(uuid,f.get('id'))

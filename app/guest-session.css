@@ -1,0 +1,792 @@
+.flow.guestFlow {
+  --bodyfont: DM, 'Helvetica Neue', sans-serif;
+  --rose-ink: #79314b;
+  --stroke: #e8d7dc;
+  --ink: #33232b;
+  --body: #67565c;
+  --stage-height: calc(100svh - var(--header));
+  font-family: var(--bodyfont);
+  color: var(--ink);
+  padding: 0;
+  background: #fffbfc;
+}
+.guestFlow h1,
+.bookFront strong,
+.bookBack em {
+  font: 550 clamp(2.4rem, 4.4vw, 3.9rem) / 1.04 var(--display);
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+.guestFlow h1 em,
+.bookBack em {
+  font-style: italic;
+  color: var(--rose-ink);
+}
+.guestFlow .btn {
+  min-height: 50px;
+  font-weight: 600;
+}
+.theatre {
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 46px 26px 70px;
+  min-height: var(--stage-height);
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    #fff 8%,
+    #fdf3f3 66%,
+    #f6e2e6
+  );
+
+  overflow: hidden;
+}
+.guestBook {
+  width: min(420px, 44vw);
+  perspective: 1700px;
+  transform: translateY(0);
+  position: relative;
+  transition: transform 0.94s cubic-bezier(0.22, 0.65, 0.18, 1);
+  box-shadow: 0 32px 68px -24px #6333404d;
+}
+.isOpen .guestBook {
+  transform: translateX(50%);
+}
+.inscription,
+.bookFront,
+.bookBack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: min(570px, 75svh);
+  text-align: center;
+  padding: clamp(30px, 4vw, 54px) 9%;
+  background: linear-gradient(
+    to right,
+    #decdc1,
+    #fffaf2 5%,
+    #fffefa 19%,
+    #fffefa 94%,
+    #fff9ef
+  );
+  border-radius: 2px 9px 9px 2px;
+  box-shadow:
+    1px 2px #ddcfc8,
+    2px 5px #fffdf5,
+    3px 6px #d7c3bc,
+    4px 9px #fffdf5,
+    5px 10px #ddcfc8,
+    7px 14px var(--ribbon);
+}
+.inscription {
+  gap: 10px;
+}
+.inscription p {
+  font-size: 0.94rem;
+}
+.inscription h1 {
+  color: var(--rose-ink);
+  font-style: italic;
+  font-size: clamp(2.4rem, 4vw, 3.4rem);
+}
+.inscription label {
+  width: 100%;
+  margin: 23px 0 13px;
+  font-weight: 600;
+  font-size: 0.96rem;
+}
+.flow.guestFlow .inscription input {
+  text-align: center;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 12px 0;
+  font: italic 550 clamp(1.55rem, 3vw, 2rem) / 1.2 var(--display);
+  border-bottom: 1px solid var(--ribbon);
+}
+.inscription input::placeholder {
+  color: #806a70;
+  opacity: 1;
+}
+.inscription input:focus {
+  outline: none;
+  box-shadow: 0 2px var(--accent);
+}
+.inscription .btn {
+  width: 100%;
+}
+.inscription small,
+.downloads small,
+.messagePane small {
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.inscription .buttons {
+  gap: 4px 16px;
+}
+.inscription .textlink {
+  font-size: 0.9rem;
+}
+.bookLeaf {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  transition: transform 1s cubic-bezier(0.45, 0.14, 0.13, 1);
+  pointer-events: none;
+}
+.isOpen .bookLeaf {
+  transform: rotateY(-180deg);
+}
+.bookFront,
+.bookBack {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  gap: clamp(14px, 2.1vw, 24px);
+}
+.bookFront {
+  background:
+    linear-gradient(
+      90deg,
+      #30111b33,
+      transparent 2%,
+      #fff6 4%,
+      #321c2214 5%,
+      transparent 7%
+    ),
+    var(--sheet);
+  box-shadow: inset 0 0 0 1px #38102224;
+  padding: 12%;
+}
+.bookFront::before,
+.bookBack::before {
+  content: '';
+  position: absolute;
+  inset: 5% 6%;
+  border: 1px solid #a673584d;
+  pointer-events: none;
+}
+.bookFront span:first-child {
+  font-size: 0.77rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.bookFront strong {
+  font-size: clamp(1.9rem, 3.4vw, 3rem);
+  font-style: italic;
+}
+.bookFront img,
+.bookBack img,
+.bookPortrait {
+  width: 90%;
+  min-height: 0;
+  aspect-ratio: 0.89;
+  border-radius: 48% 48% 3px 3px;
+  object-position: center 40%;
+}
+.bookBack {
+  background: linear-gradient(
+    90deg,
+    #fffaf1,
+    #fffefa 11%,
+    #fffefa 84%,
+    #f6efe5 96%,
+    #d4c4ba
+  );
+  border-radius: 9px 2px 2px 9px;
+  transform: rotateY(180deg);
+  box-shadow:
+    -1px 2px #ddcfc8,
+    -2px 5px #fffdf5,
+    -3px 6px #d7c3bc,
+    -4px 9px #fffdf5,
+    -5px 10px #ddcfc8,
+    -7px 14px var(--ribbon),
+    -8px 32px 60px -24px #6333404d;
+}
+.bookBack em {
+  font-size: clamp(2rem, 3.2vw, 2.9rem);
+}
+.bookBack span,
+.bookFront span {
+  font-size: 0.86rem;
+}
+.bookPortrait {
+  display: none;
+}
+.revealScene {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.drape {
+  position: absolute;
+  top: -6%;
+  height: 112%;
+  width: 52%;
+  background:
+    linear-gradient(
+      175deg,
+      #20061170,
+      transparent 22%,
+      #fff1 47%,
+      transparent 63%,
+      #23030f88
+    ),
+    repeating-linear-gradient(
+      93deg,
+      #470d24 0%,
+      #842844 3%,
+      #aa4565 6%,
+      #d27b8b 9%,
+      #af536d 11%,
+      #64162f 15%,
+      #420c23 17%,
+      #5a1029 19%,
+      #a8405c 22%,
+      #b85c75 25%,
+      #8b314f 28%,
+      #470d24 31%
+    );
+  box-shadow: 7px 6px 27px #40031a4d;
+  border-right: 3px solid #ca9870;
+  animation: openDrape 1.5s 0.22s cubic-bezier(0.6, 0.1, 0.2, 1) both;
+}
+.drape.left {
+  left: 0;
+  transform-origin: left;
+}
+.drape.right {
+  right: 0;
+  scale: -1 1;
+}
+@keyframes openDrape {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    border-radius: 0 40% 26% 0;
+  }
+  100% {
+    transform: translateX(-106%) skewX(-2deg);
+  }
+}
+.skipScene {
+  position: absolute;
+  bottom: max(26px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  background: #fff;
+  color: var(--rose-ink);
+  padding: 10px 18px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.guestDesk {
+  max-width: 960px;
+  margin: auto;
+  padding: clamp(22px, 4vw, 48px) 24px max(52px, env(safe-area-inset-bottom));
+  outline: none;
+}
+.sessionProgress {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  max-width: 540px;
+  margin: 0 auto 32px;
+  padding: 0;
+  color: var(--body);
+  font-size: 0.86rem;
+}
+.sessionProgress li {
+  flex: 1;
+  text-align: center;
+  padding-block: 6px;
+  border-top: 3px solid var(--stroke);
+}
+.sessionProgress .reached {
+  border-color: var(--accent);
+}
+.sessionProgress [aria-current] {
+  color: var(--accent);
+  font-weight: 700;
+}
+.templateChooser,
+.step1 h1 {
+  text-align: center;
+}
+.templateChooser p {
+  margin-top: 8px;
+}
+.templates,
+.frameOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.5vw, 18px);
+  margin: 26px auto;
+}
+.templates button {
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: white;
+  overflow: hidden;
+}
+.templates button[aria-pressed='true'] {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  color: var(--accent);
+}
+.templates button > span:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+}
+.samplePaper {
+  background: #f7eceb;
+  display: grid;
+  place-items: center;
+  padding: 18px 10px;
+  height: clamp(150px, 27vw, 250px);
+}
+.samplePaper .photoprint {
+  display: block;
+  width: min(100%, 16vw, 150px);
+  transform: rotate(-3deg);
+  transition: transform 0.35s ease;
+}
+.samplePaper .grid3 {
+  width: min(100%, 9vw, 91px);
+}
+.samplePaper .grid2 {
+  width: min(100%, 13vw, 128px);
+}
+.templates button:is(:hover, [aria-pressed='true']) .photoprint {
+  transform: rotate(0);
+}
+.frameOptions {
+  grid-template-columns: 1fr 1fr;
+  border-block: 1px solid var(--stroke);
+  padding: 20px 0;
+}
+.frameOptions fieldset {
+  margin: 0;
+}
+.frameOptions legend {
+  margin: auto;
+}
+.guestDesk legend {
+  font: 600 0.98rem var(--bodyfont);
+  letter-spacing: 0;
+}
+.frameOptions .choices {
+  justify-content: center;
+}
+.guestDesk .buttons {
+  gap: 12px 24px;
+}
+.guestStudio {
+  margin-top: 26px;
+}
+.guestStudio .studioLeft {
+  background: #f6eaea;
+}
+.guestStudio .capture {
+  margin: 14px 0 0;
+}
+.guestStudio .capture p {
+  text-align: center;
+}
+.viewfinder {
+  position: relative;
+  width: 100%;
+  background: #2a2023;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.viewfinder video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.viewfinder strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 4rem;
+  color: white;
+  text-shadow: 0 4px 15px #25121699;
+}
+.guestStudio .settings > .textlink {
+  margin-top: 10px;
+}
+.guestStudio .buttons {
+  gap: 10px;
+}
+.messageGrid,
+.delivery {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 6%;
+  align-items: center;
+}
+.messagePane h1,
+.downloads h1 {
+  margin-bottom: 20px;
+}
+.proof {
+  background: #f6eaea;
+  padding: 36px 28px 18px;
+  border-radius: 10px;
+  text-align: center;
+}
+.proof img {
+  margin: 0 auto 18px;
+  width: auto;
+  max-height: min(52svh, 460px);
+  box-shadow: 2px 10px 30px #46122c25;
+  transform: rotate(-3deg);
+}
+.messagePane .live {
+  color: var(--rose-ink);
+  height: clamp(160px, 32svh, 330px);
+}
+.step3 .live {
+  height: 105px;
+}
+.step3 .live svg {
+  width: 40px;
+}
+.step3 .live.rec {
+  background: #ffddea;
+}
+.messagePane .recorder p {
+  margin: 10px 0;
+}
+.messagePane > .textlink {
+  display: flex;
+  margin: 14px auto 0;
+}
+.messagePane small {
+  margin: 12px 0;
+}
+.voiceReview audio {
+  width: 100%;
+}
+.finishSession {
+  width: 100%;
+}
+.exhibit {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+.exhibit .printer {
+  width: 100%;
+  padding-top: 2px;
+}
+.exhibit .printer img,
+.exhibit video {
+  display: block;
+  margin: 0 auto;
+  max-height: 48svh;
+  max-width: 100%;
+}
+.exhibit .printer :is(audio, blockquote) {
+  margin: 24px auto;
+  width: 100%;
+}
+.exhibit blockquote {
+  font: italic 500 2rem/1.15 var(--display);
+}
+.downloads .saved {
+  color: #226048;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.downloads progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.downloads [role='alert'] .textlink {
+  display: flex;
+}
+.downloads .fileHint {
+  margin: 14px 0;
+  font-size: 0.92rem;
+}
+.downloadRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--stroke);
+}
+.downloadRow button,
+.downloadRow a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  text-align: left;
+}
+.downloadRow button {
+  flex: 1;
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+.downloadRow button[aria-pressed='true'],
+.downloadRow a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.downloadRow button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.downloadRow small {
+  font-size: 0.72rem;
+}
+.downloadRow a {
+  font-size: 0.9rem;
+}
+.downloads > small {
+  margin: 12px 0 20px;
+}
+.sessionPrint {
+  display: none;
+}
+@media (max-width: 730px) {
+  .theatre {
+    padding: 30px 22px 55px;
+  }
+  .guestBook {
+    width: min(100%, 400px);
+  }
+  .isOpen .guestBook {
+    transform: none;
+  }
+  .isOpen .bookLeaf {
+    transform: rotateY(-111deg);
+  }
+  .isReady .bookLeaf {
+    visibility: hidden;
+  }
+  .bookPortrait {
+    display: block;
+    width: 98px;
+    height: 105px;
+    flex-shrink: 0;
+  }
+  .inscription {
+    padding: 26px 8%;
+    min-height: 0;
+    gap: 8px;
+  }
+  .inscription label {
+    margin-top: 14px;
+  }
+  .bookFront,
+  .bookBack {
+    min-height: 0;
+  }
+  .guestDesk {
+    padding-inline: 5%;
+  }
+  .sessionProgress {
+    font-size: 0.78rem;
+    margin-bottom: 18px;
+  }
+  .templates {
+    margin-block: 18px;
+  }
+  .templates button > span:last-child {
+    font-size: 0.87rem;
+    gap: 2px;
+  }
+  .samplePaper {
+    height: clamp(135px, 38vw, 212px);
+    padding: 8px;
+  }
+  .samplePaper .photoprint {
+    width: min(100%, 24vw, 136px);
+  }
+  .samplePaper .grid3 {
+    width: min(14vw, 78px);
+  }
+  .samplePaper .grid2 {
+    width: min(20vw, 116px);
+  }
+  .frameOptions {
+    grid-template-columns: 1fr;
+    margin: 18px auto;
+    padding: 16px 0;
+    gap: 18px;
+  }
+  .frameOptions .choices {
+    gap: 6px;
+  }
+  .frameOptions .choices:not(.swatches) button {
+    flex: 1;
+    max-width: 90px;
+    padding: 6px 2px;
+  }
+  .templateChooser .buttons {
+    flex-direction: column-reverse;
+    gap: 4px;
+  }
+  .templateChooser .btn {
+    width: 100%;
+  }
+  .exhibit {
+    scroll-margin-top: calc(var(--header) + 12px);
+  }
+  .studio.guestStudio {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 14px;
+    margin-top: 15px;
+  }
+  .guestStudio .settings {
+    text-align: center;
+  }
+  .guestStudio .choices {
+    justify-content: center;
+  }
+  .guestStudio legend {
+    margin: auto;
+  }
+  .guestStudio fieldset {
+    margin-top: 12px;
+  }
+  .guestStudio .capture .buttons {
+    gap: 6px;
+  }
+  .guestStudio .capture .btn {
+    padding: 0 12px;
+  }
+  .viewfinder {
+    max-width: 420px;
+    margin: auto;
+  }
+  .messageGrid,
+  .delivery {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+  }
+  .proof {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .proof img {
+    margin: 0;
+    max-height: 100px;
+  }
+  .messagePane h1,
+  .downloads h1 {
+    font-size: 2.2rem;
+    margin-bottom: 12px;
+  }
+  .messagePane .buttons {
+    gap: 8px;
+  }
+  .messagePane .btn {
+    padding: 0 12px;
+    font-size: 0.93rem;
+  }
+  .exhibit .printer img,
+  .exhibit video {
+    max-height: 34svh;
+  }
+  .exhibit {
+    gap: 4px;
+  }
+  .downloads .buttons {
+    gap: 6px 14px;
+  }
+}
+@media (max-width: 365px) {
+  .templates button > span:last-child {
+    font-size: 0.8rem;
+  }
+  .templates button svg {
+    width: 12px;
+  }
+  .guestStudio .capture .btn {
+    font-size: 0.88rem;
+  }
+  .sessionProgress {
+    gap: 3px;
+    font-size: 0.74rem;
+  }
+}
+@media print {
+  body:has(.sessionPrint)
+    :is(.subheader, .sessionProgress, .exhibit, .downloads) {
+    display: none;
+  }
+  .guestFlow:has(.sessionPrint),
+  .guestDesk.step4,
+  .delivery {
+    display: block;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    min-height: 0;
+    background: white;
+  }
+  .sessionPrint {
+    display: block;
+    margin: auto;
+    max-height: 95vh;
+    max-width: 100%;
+    object-fit: contain;
+  }
+}
+
+.poseCount {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.poseCount span {
+  margin-right: auto;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.poseCount button {
+  min-width: 40px;
+  min-height: 44px;
+  border: 1px solid var(--stroke);
+  border-radius: 6px;
+}
+.poseCount button[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+}

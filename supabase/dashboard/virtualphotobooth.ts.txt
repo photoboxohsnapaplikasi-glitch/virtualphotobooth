@@ -1,4 +1,4 @@
-// Generated from lib/validation.ts and supabase/functions/virtualphotobooth by node scripts/export-edge.mjs.
+// Generated from lib/validation.ts, lib/keepsake.ts and supabase/functions/virtualphotobooth by node scripts/export-edge.mjs.
 
 // Paste the entire file in the Supabase dashboard editor as index.ts. Do not paste credentials.
 
@@ -42,6 +42,38 @@ export const formSchema = z
       !!(v.second.trim() && v.otherNick.trim()),
   )
 
+// The form carries only a closed set of labels, never a storage path or URL.
+export const assetNames = {
+  framed: 'Foto berbingkai',
+  original1: 'Foto asli 1',
+  original2: 'Foto asli 2',
+  original3: 'Foto asli 3',
+  original4: 'Foto asli 4',
+  gif: 'GIF',
+  live: 'Live Photo berbingkai',
+  movie: 'Video ucapan',
+  voice: 'Pesan suara',
+  note: 'Catatan',
+} as const
+export type Variant = keyof typeof assetNames
+export function variantOf(input: unknown, type: string): Variant | undefined {
+  if (typeof input !== 'string' || !Object.hasOwn(assetNames, input)) return
+  if (
+    input === 'live'
+      ? type === 'GIF' || type === 'Video'
+      : input === 'gif'
+        ? type === 'GIF'
+        : input === 'voice'
+          ? type === 'Suara'
+          : input === 'movie'
+            ? type === 'Video'
+            : input === 'note'
+              ? type === 'Ucapan'
+              : type === 'Foto'
+  )
+    return input as Variant
+}
+
 export type Media = { key: string; mime: string; bytes: number; source: string }
 type Interval = { start: number; end: number }
 type Result = { status: number; body: unknown; token?: string; logout?: boolean; media?: Media }
@@ -49,6 +81,7 @@ export type Cloud = {
   origins: string[]
   adminEmail: string
   adminPassword: string
+  page: (event: string, after: string) => Promise<{ id: string; detail: { type: string } }[]>
   rpc: (op: string, p: Record<string, unknown>) => Promise<Result>
   put: (key: string, mime: string, bytes: Uint8Array) => Promise<Media>
   read: (m: Media, interval?: Interval) => Promise<Uint8Array>
@@ -141,7 +174,10 @@ async function entryData(f: FormData) {
     if (type==='GIF' && new TextDecoder().decode(bytes.subarray(0,6))!=='GIF89a') reject(400)
     ext = mime.split('/')[1].replace('mpeg','mp3')
   } else reject(400)
-  return { detail: {type,author,note,ext,size:bytes.length,destination:'IDrive e2 (media utama)'}, mime, bytes }
+  const variant = variantOf(f.get('variant'), type)
+  if (f.has('variant') && (!variant || !String(f.get('author') || '').trim())) reject(400)
+  if (variant === 'note') bytes = new TextEncoder().encode(note)
+  return { detail: {type,author,note,ext,variant,size:bytes.length,destination:'IDrive e2 (media utama)'}, mime, bytes }
 }
 function checked<T>(schema: z.ZodType<T>, value: unknown): T {
   const p = schema.safeParse(value)
@@ -251,7 +287,23 @@ export function createHandler(cloud: Cloud) {
         if (r.method==='GET') {
           const file = q.get('file')||''
           if (file && file!=='cover' && !/^\d{13}-[a-f0-9-]{36}$/.test(file)) reject(400)
-          return respond('event',{id:checked(uuid,q.get('id')),file,owner:q.has('owner'),summary:q.get('summary')==='1'})
+          const id = checked(uuid,q.get('id'))
+          if (!file && q.has('owner') && q.get('paged')==='1') {
+            const after = q.get('after') || ''
+            if (after && !/^\d{13}-[a-f0-9-]{36}$/.test(after)) reject(400)
+            // Recheck this event's visibility for every cursor, including expired sessions.
+            const access = await call('event',{id,owner:true,summary:true,file:''})
+            if (access.status!==200) return reply(access)
+            const {album} = access.body as {album?: {locked?:boolean}}
+            if (album?.locked!==false) reject(403)
+            const rows = await cloud.page(id,after)
+            const entries = rows.map(row => ({
+              ...row.detail, id:row.id, src:row.detail.type==='Ucapan' ? '' :
+                '/api/event?id='+id+'&file='+row.id+'&owner=1',
+            }))
+            return json({album,entries,next:rows.length ? rows[rows.length-1].id : undefined},200)
+          }
+          return respond('event',{id,file,owner:q.has('owner'),summary:q.get('summary')==='1'})
         }
         await rate('guest-ip:'+ip,150,60)
         const f = await form(r), id = checked(uuid,f.get('id'))
@@ -296,6 +348,16 @@ if (adminPassword.length<10 || adminPassword.length>128) throw Error('Invalid ad
 
 Deno.serve(createHandler({
   origins,adminEmail,adminPassword,
+  async page(id,after) {
+    const query = new URLSearchParams({select:'id,detail',event:'eq.'+id,order:'id.asc',limit:'200'})
+    if (after) query.set('id','gt.'+after)
+    const response = await fetch(projectUrl+'/rest/v1/vp_entries?'+query,{
+      headers:{apikey:role,...(role.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+role})},
+      signal:AbortSignal.timeout(20000),
+    })
+    if (!response.ok) throw Error('Album query failed')
+    return response.json()
+  },
   async rpc(op,p) {
     const response = await fetch(projectUrl+'/rest/v1/rpc/vp_dispatch',{
       method:'POST',headers:{apikey:role,...(role.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+role}),'Content-Type':'application/json'},

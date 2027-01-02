@@ -13,6 +13,7 @@ test('Edge API preserves frontend routes, cookie sessions, validation and authen
   const key='1234567890123-'+crypto.randomUUID()
   let status='Menunggu',outage=false, writes=0, reads=0, booking:unknown
   const objects=new Map<string,Uint8Array>()
+  let detail:unknown, pages=0
   let photo:Media|undefined
   const rpc:Cloud['rpc']=async(op,p)=>{
     const admin=p.session===adminHash, mine=p.session===ownerHash
@@ -34,7 +35,7 @@ test('Edge API preserves frontend routes, cookie sessions, validation and authen
     if(op==='proof_check')return mine?{status:200,body:{ok:true}}:{status:403,body:{}}
     if(op==='proof_set')return {status:200,body:{ok:true}}
     if(op==='entry_check')return {status:status==='Dikonfirmasi'?200:409,body:{}}
-    if(op==='entry_create'){photo=p.media as Media;return {status:201,body:{key}}}
+    if(op==='entry_create'){detail=p.detail;photo=p.media as Media;return {status:201,body:{key}}}
     if(op==='event'){
       if(p.file&&!(admin||mine))return {status:403,body:{}}
       if(p.file)return {status:200,body:{},media:photo}
@@ -44,6 +45,11 @@ test('Edge API preserves frontend routes, cookie sessions, validation and authen
     return {status:404,body:{}}
   }
   const handler=createHandler({origins:[origin],adminEmail:'admin@example.test',adminPassword,rpc,
+    async page(id,after){
+      pages++
+      assert.equal(id,event)
+      return after ? [] : [{id:key,detail:{type:'Video',variant:'live'}}]
+    },
     async put(key,mime,bytes){if(outage)throw Error('offline');writes++;objects.set(key,bytes);return {key,mime,bytes:bytes.length,source:'mock'}},
     async read(media,interval){if(outage)throw Error('offline');reads++;const data=objects.get(media.key)!;return interval?data.slice(interval.start,interval.end+1):data},
   })
@@ -112,6 +118,25 @@ test('Edge API preserves frontend routes, cookie sessions, validation and authen
     method:'POST',headers:{origin,'content-type':'multipart/form-data; boundary=x','content-length':'14000000'},body:'x',
   })
   assert.equal((await handler(oversized)).status,413)
+  const album='event?id='+event+'&owner=1&paged=1'
+  assert.equal((await send(album)).status,403)
+  assert.equal((await send(album+'&after=bad',undefined,own)).status,400)
+  assert.equal(pages,0)
+  const page=await (await send(album,undefined,own)).json()
+  assert.equal(page.entries[0].variant,'live')
+  assert.equal(page.next,key)
+  assert.deepEqual((await (await send(album+'&after='+key,undefined,own)).json()).entries,[])
+  const note=new FormData()
+  note.set('id',event);note.set('type','Ucapan');note.set('note','Bahagia selalu')
+  note.set('variant','note')
+  assert.equal((await send('event',note)).status,400)
+  note.set('author','Dina')
+  note.set('variant','live')
+  assert.equal((await send('event',note)).status,400)
+  note.set('variant','note')
+  assert.equal((await send('event',note)).status,201)
+  assert.equal((detail as {variant:string}).variant,'note')
+  assert.equal(new TextDecoder().decode(objects.get(photo!.key)),'Bahagia selalu')
   const logout=await send('portal/logout',{},own)
   assert.match(logout.headers.get('set-cookie')!,/Max-Age=0/)
 })

@@ -25,6 +25,7 @@ export type Album = {
   colors: string[]
 }
 export type Entry = {
+  variant?: import('./keepsake').Variant
   id: string
   type: 'Foto' | 'Video' | 'Suara' | 'Ucapan' | 'GIF'
   src: string
